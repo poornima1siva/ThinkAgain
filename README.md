@@ -1,59 +1,38 @@
-# ThinkAgain
+# ThinkAgain – Brain Training Platform
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+**Think independently. Challenge your mind.**
 
-## Development server
+ThinkAgain is an interactive brain-training platform designed to improve memory, concentration, logical reasoning and problem-solving.
 
-To start a local development server, run:
+## Games
 
-```bash
-ng serve
-```
+1. Sudoku
+2. Number Memory
+3. Chess Puzzle
+4. Spot the Difference
+5. Code Breaker
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Tech Stack
 
-## Code scaffolding
+- Angular 22
+- TypeScript
+- SCSS
+- chess.js
+- LocalStorage
+- Vitest
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Features
 
-```bash
-ng generate component component-name
-```
+- Five interactive brain-training games.
+- Difficulty levels and game validation.
+- Timers and progress tracking.
+- Daily challenges.
+- Local progress persistence.
+- Responsive interface.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Getting Started
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+### Installation
 
 ```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+npm install
