@@ -1,0 +1,96 @@
+:root {
+  /* Editorial warm daylight palette */
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efece5;
+  --bg-hover: #e8e4da;
+
+  /* Borders */
+  --border-light: #e6e2d9;
+  --border-default: #d6d0c4;
+  --border-strong: #b6afa1;
+
+  /* Ink / Typography */
+  --ink-primary: #181816;
+  --ink-secondary: #56534b;
+  --ink-muted: #7b776e;
+  --ink-inverse: #faf9f6;
+
+  /* Brand Accent: Botanical Forest Green */
+  --accent-primary: #1f4e46;
+  --accent-primary-hover: #173b35;
+  --accent-primary-soft: #e7f0ee;
+  --accent-primary-border: #c2d7d2;
+
+  /* Warm Secondary Accent: Terracotta */
+  --accent-warm: #c45d2c;
+  --accent-warm-hover: #a94c21;
+  --accent-warm-soft: #f9ede6;
+
+  /* Semantic Status */
+  --status-success: #1b6b45;
+  --status-success-bg: #e7f5ee;
+  --status-success-border: #b8dfca;
+
+  --status-error: #b63232;
+  --status-error-bg: #fceceb;
+  --status-error-border: #ecc1be;
+
+  --status-warning: #a66713;
+  --status-warning-bg: #fcf3e1;
+  --status-warning-border: #e8cf9d;
+
+  /* Game Category Tints */
+  --tint-sudoku-bg: #ecf2f7;
+  --tint-sudoku-fg: #2c527a;
+
+  --tint-memory-bg: #fbf2e1;
+  --tint-memory-fg: #9a5f13;
+
+  --tint-chess-bg: #e7f0ee;
+  --tint-chess-fg: #1f4e46;
+
+  --tint-spot-bg: #f9ece6;
+  --tint-spot-fg: #b24a20;
+
+  --tint-code-bg: #f1ebf4;
+  --tint-code-fg: #5e3d73;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Fonts */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Warm Shadows */
+  --shadow-xs: 0 1px 2px rgba(24, 24, 22, 0.04);
+  --shadow-sm: 0 1px 3px rgba(24, 24, 22, 0.05), 0 4px 12px -4px rgba(24, 24, 22, 0.06);
+  --shadow-md: 0 2px 6px rgba(24, 24, 22, 0.05), 0 14px 28px -12px rgba(24, 24, 22, 0.11);
+  --shadow-lg: 0 4px 12px rgba(24, 24, 22, 0.06), 0 24px 48px -16px rgba(24, 24, 22, 0.16);
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-base: 220ms var(--ease-out);
+
+  /* Layout */
+  --container-max: 1120px;
+}

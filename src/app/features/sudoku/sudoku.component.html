@@ -1,0 +1,117 @@
+<app-game-shell
+  title="Sudoku"
+  subtitle="Complete the 9×9 grid so every row, column, and 3×3 box contains 1–9."
+  icon="sudoku"
+  accentBg="var(--tint-sudoku-bg)"
+  accentFg="var(--tint-sudoku-fg)"
+  [timerLabel]="timerLabel()"
+  restartLabel="Reset Grid"
+  [isDaily]="isDaily()"
+  (restart)="resetCurrentPuzzle()"
+>
+  <ng-container toolbar>
+    <app-difficulty-selector
+      [value]="difficulty()"
+      (valueChange)="changeDifficulty($event)"
+      ariaLabel="Sudoku difficulty"
+    />
+
+    <div class="status-group">
+      <span class="status-pill" [class.has-mistakes]="mistakes() > 0">
+        Mistakes: <strong class="mono-num">{{ mistakes() }}</strong>
+      </span>
+      <span class="status-pill">
+        Left: <strong class="mono-num">{{ emptyCellsCount() }}</strong>
+      </span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="startNewPuzzle()">
+        New Puzzle
+      </button>
+    </div>
+  </ng-container>
+
+  <div class="sudoku-layout">
+    <div class="board-wrap">
+      <div class="sudoku-board" role="grid" aria-label="Sudoku 9 by 9 grid">
+        @for (row of board(); track $index; let r = $index) {
+          @for (cell of row; track $index; let c = $index) {
+            <button
+              type="button"
+              role="gridcell"
+              class="cell"
+              [class.fixed]="cell.fixed"
+              [class.selected]="selected()?.row === r && selected()?.col === c"
+              [class.peer]="isPeerCell(r, c)"
+              [class.same-val]="isSameValue(cell)"
+              [class.mistake]="cell.isMistake"
+              [class.box-right]="c === 2 || c === 5"
+              [class.box-bottom]="r === 2 || r === 5"
+              [attr.aria-label]="'Row ' + (r + 1) + ', column ' + (c + 1) + (cell.value ? ', value ' + cell.value : ', empty')"
+              (click)="selectCell(r, c)"
+            >
+              @if (cell.value !== 0) {
+                <span class="cell-num mono-num">{{ cell.value }}</span>
+              }
+            </button>
+          }
+        }
+      </div>
+    </div>
+
+    <aside class="controls-panel" aria-label="Number pad and instructions">
+      <div class="pad-label">Enter a number</div>
+      <div class="numpad">
+        @for (num of digits; track num) {
+          <button
+            type="button"
+            class="num-btn"
+            [disabled]="completed() || !selected() || remainingCounts()[num] === 0"
+            (click)="enterNumber(num)"
+          >
+            <span class="mono-num digit">{{ num }}</span>
+            <span class="rem mono-num">{{ remainingCounts()[num] }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="pad-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="completed() || !selected()"
+          (click)="clearSelectedCell()"
+        >
+          <app-icon name="backspace" [size]="16" />
+          <span>Erase</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          (click)="resetCurrentPuzzle()"
+        >
+          <app-icon name="restart" [size]="15" />
+          <span>Reset</span>
+        </button>
+      </div>
+
+      <p class="tip">
+        Use arrow keys to navigate, keys <strong>1–9</strong> to place numbers, and
+        <strong>Backspace</strong> to erase. Incorrect entries highlight immediately.
+      </p>
+    </aside>
+  </div>
+
+  @if (completed()) {
+    <app-result-banner
+      tone="success"
+      title="Puzzle solved!"
+      [message]="mistakes() === 0
+        ? 'Flawless run — every cell placed without a single mistake.'
+        : 'Great logic! You solved the grid and verified every row, column, and box.'"
+      [stats]="resultStats()"
+      primaryLabel="New Puzzle"
+      secondaryLabel="Replay Grid"
+      (primaryAction)="startNewPuzzle()"
+      (secondaryAction)="resetCurrentPuzzle()"
+    />
+  }
+</app-game-shell>

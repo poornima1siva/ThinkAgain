@@ -1,0 +1,173 @@
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy animate-fade-up">
+      <h1>ThinkAgain</h1>
+      <p class="tagline">Think independently. Challenge your mind.</p>
+      <p class="purpose">
+        Modern tools can solve almost anything in a second—which makes regular mental practice
+        more valuable than ever. Build sharper memory, deeper focus, and stronger logical
+        reasoning through five focused, distraction-free puzzles.
+      </p>
+      <div class="hero-actions">
+        <a
+          [routerLink]="daily().game.route"
+          [queryParams]="{ daily: '1', difficulty: daily().difficulty }"
+          class="btn btn-primary"
+        >
+          <span>Play Daily Challenge</span>
+          <app-icon name="arrow-right" [size]="16" />
+        </a>
+        <a href="#games" class="btn btn-secondary">Browse All 5 Games</a>
+      </div>
+    </div>
+
+    <aside class="daily-card animate-fade-up" aria-label="Daily Challenge">
+      <div class="daily-top">
+        <span class="daily-kicker">
+          <app-icon name="calendar" [size]="14" />
+          Daily Challenge · {{ daily().displayDate }}
+        </span>
+        @if (daily().completed) {
+          <span class="done-badge">
+            <app-icon name="check" [size]="13" />
+            Completed
+          </span>
+        }
+      </div>
+
+      <div class="daily-main">
+        <span
+          class="daily-icon"
+          [style.background]="daily().game.accentBg"
+          [style.color]="daily().game.accentFg"
+        >
+          <app-icon [name]="daily().game.id" [size]="24" />
+        </span>
+        <div>
+          <h2>{{ daily().game.title }}</h2>
+          <p class="daily-meta">{{ daily().game.skillTag }} · {{ difficultyLabel() }}</p>
+        </div>
+      </div>
+
+      <p class="daily-desc">{{ daily().prompt }}</p>
+
+      <a
+        [routerLink]="daily().game.route"
+        [queryParams]="{ daily: '1', difficulty: daily().difficulty }"
+        class="btn btn-warm daily-cta"
+      >
+        <span>{{ daily().completed ? 'Replay Today’s Challenge' : 'Start Challenge' }}</span>
+        <app-icon name="arrow-right" [size]="15" />
+      </a>
+    </aside>
+  </div>
+</section>
+
+<section class="container progress-section" aria-label="Your Progress">
+  <div class="section-head">
+    <h2>Your Progress</h2>
+    <span class="section-note">Saved locally · No account required</span>
+  </div>
+
+  <div class="progress-panel">
+    <div class="metric">
+      <span class="metric-value mono-num">{{ progress.totalWon() }}</span>
+      <span class="metric-label">Challenges Solved</span>
+    </div>
+    <div class="metric">
+      <span class="metric-value mono-num">{{ progress.totalPlayed() }}</span>
+      <span class="metric-label">Total Attempts</span>
+    </div>
+    <div class="metric">
+      <span class="metric-value mono-num">{{ progress.overallAccuracy() }}%</span>
+      <span class="metric-label">Success Rate</span>
+    </div>
+    <div class="metric">
+      <span class="metric-value mono-num">{{ progress.dailyStreak() }}</span>
+      <span class="metric-label">Daily Streak</span>
+    </div>
+    <div class="metric explore">
+      <div class="explore-head">
+        <span class="metric-label">Games Explored</span>
+        <span class="mono-num explore-count">{{ progress.gamesExplored() }} / {{ games.length }}</span>
+      </div>
+      <div class="progress-track" role="progressbar" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="games" class="container games-section" aria-label="Available Games">
+  <div class="section-head">
+    <h2>Choose a Challenge</h2>
+    <span class="section-note">Five core disciplines for everyday thinking</span>
+  </div>
+
+  <div class="games-grid">
+    @for (game of games; track game.id) {
+      <article class="game-card">
+        <div class="card-top">
+          <span
+            class="game-icon"
+            [style.background]="game.accentBg"
+            [style.color]="game.accentFg"
+          >
+            <app-icon [name]="game.id" [size]="22" />
+          </span>
+          <span class="skill-tag">{{ game.skillTag }}</span>
+        </div>
+
+        <div class="card-body">
+          <h3>{{ game.title }}</h3>
+          <p>{{ game.description }}</p>
+        </div>
+
+        <div class="card-meta">
+          <span class="diff-text">{{ game.difficultyLabel }}</span>
+          <span class="dot" aria-hidden="true">·</span>
+          <span>{{ game.estimatedTime }}</span>
+        </div>
+
+        <div class="card-stats">
+          @if (getGamePlayed(game.id) > 0) {
+            <span class="mono-num">{{ getGameWon(game.id) }}/{{ getGamePlayed(game.id) }} won</span>
+            @if (getGameBestTime(game.id); as bestTime) {
+              <span class="mono-num">Best {{ bestTime }}</span>
+            } @else if (getGameAccuracy(game.id); as acc) {
+              <span class="mono-num">{{ acc }}% acc</span>
+            }
+          } @else {
+            <span>Not played yet</span>
+          }
+        </div>
+
+        <a [routerLink]="game.route" class="btn btn-primary play-btn">
+          <span>Play Now</span>
+          <app-icon name="arrow-right" [size]="15" />
+        </a>
+      </article>
+    }
+  </div>
+</section>
+
+@if (recentEntries().length > 0) {
+  <section class="container recent-section" aria-label="Recent Activity">
+    <div class="section-head">
+      <h2>Recent Activity</h2>
+    </div>
+    <div class="activity-list">
+      @for (entry of recentEntries(); track entry.id) {
+        <a [routerLink]="entry.gameRoute" class="activity-row">
+          <span class="activity-dot" [class.won]="entry.won"></span>
+          <span class="activity-game">{{ entry.gameTitle }}</span>
+          <span class="activity-diff">{{ entry.difficulty }}</span>
+          <span class="activity-status" [class.won]="entry.won">
+            {{ entry.won ? 'Solved' : 'Attempted' }}
+          </span>
+          <span class="activity-time mono-num">{{ entry.formattedTime }}</span>
+        </a>
+      }
+    </div>
+  </section>
+}

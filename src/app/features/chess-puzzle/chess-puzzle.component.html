@@ -1,0 +1,112 @@
+<app-game-shell
+  title="Chess Puzzle"
+  subtitle="Find the strongest move using full legal chess rules powered by chess.js."
+  icon="chess-puzzle"
+  accentBg="var(--tint-chess-bg)"
+  accentFg="var(--tint-chess-fg)"
+  [timerLabel]="timerLabel()"
+  restartLabel="Retry Puzzle"
+  [isDaily]="isDaily()"
+  (restart)="restartPuzzle()"
+>
+  <ng-container toolbar>
+    <app-difficulty-selector
+      [value]="difficulty()"
+      (valueChange)="changeDifficulty($event)"
+      ariaLabel="Chess puzzle difficulty"
+    />
+
+    <div class="puzzle-tabs" aria-label="Select puzzle">
+      @for (p of filteredPuzzles(); track p.id; let i = $index) {
+        <button
+          type="button"
+          class="puzzle-tab"
+          [class.active]="i === puzzleIndex()"
+          (click)="selectPuzzleByIndex(i)"
+        >
+          #{{ i + 1 }}
+        </button>
+      }
+    </div>
+  </ng-container>
+
+  <div class="chess-layout">
+    <div class="board-col">
+      <app-chess-board
+        [squares]="boardSquares()"
+        [orientation]="activePuzzle().playerColor"
+        [selectedSquare]="selectedSquare()"
+        [legalTargets]="legalTargets()"
+        [lastMoveFrom]="lastMoveFrom()"
+        [lastMoveTo]="lastMoveTo()"
+        [checkSquare]="checkSquare()"
+        [wrongSquare]="wrongSquare()"
+        [interactive]="interactive()"
+        [pendingPromotion]="pendingPromotion()"
+        (squareClick)="onSquareClick($event)"
+        (promotionSelect)="confirmPromotion($event)"
+        (promotionCancel)="cancelPromotion()"
+      />
+    </div>
+
+    <aside class="info-col">
+      <div class="puzzle-card">
+        <div class="meta-row">
+          <span class="turn-badge" [class.black]="activePuzzle().playerColor === 'b'">
+            <span class="turn-dot" aria-hidden="true"></span>
+            {{ turnLabel() }}
+          </span>
+          <span class="theme-chip">{{ activePuzzle().theme }}</span>
+        </div>
+
+        <h2>{{ activePuzzle().title }}</h2>
+        <p class="prompt">
+          Select one of your pieces to see legal moves, then play the best tactical move on the board.
+        </p>
+
+        @if (feedbackText()) {
+          <div class="feedback-box" [class.warn]="wrongAttempts() > 0 && !waitingForReply()" role="status">
+            {{ feedbackText() }}
+          </div>
+        }
+
+        @if (showHint() && status() === 'playing') {
+          <div class="hint-box animate-fade-up">
+            <app-icon name="lightbulb" [size]="16" />
+            <span>{{ activePuzzle().hint }}</span>
+          </div>
+        }
+
+        @if (status() === 'playing') {
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary" (click)="toggleHint()">
+              <app-icon name="lightbulb" [size]="15" />
+              <span>{{ showHint() ? 'Hide Hint' : 'Hint' }}</span>
+            </button>
+            <button type="button" class="btn btn-ghost" (click)="revealSolution()">
+              Show Solution
+            </button>
+          </div>
+        }
+
+        <div class="puzzle-stats">
+          <span>Puzzle <strong class="mono-num">{{ puzzleIndex() + 1 }} / {{ filteredPuzzles().length }}</strong></span>
+          <span>Wrong tries <strong class="mono-num">{{ wrongAttempts() }}</strong></span>
+        </div>
+      </div>
+
+      @if (status() !== 'playing') {
+        <app-result-banner
+          [tone]="status() === 'solved' ? 'success' : 'neutral'"
+          [title]="status() === 'solved' ? 'Brilliant move!' : 'Solution revealed'"
+          [message]="activePuzzle().explanation"
+          [stats]="resultStats()"
+          primaryLabel="Next Puzzle"
+          secondaryLabel="Replay"
+          (primaryAction)="nextPuzzle()"
+          (secondaryAction)="restartPuzzle()"
+        />
+      }
+    </aside>
+  </div>
+</app-game-shell>

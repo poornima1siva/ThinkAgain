@@ -1,0 +1,215 @@
+<app-game-shell
+  title="Code Breaker"
+  subtitle="Deduce the secret 4-colour combination using exact and misplaced clues."
+  icon="code-breaker"
+  accentBg="var(--tint-code-bg)"
+  accentFg="var(--tint-code-fg)"
+  [timerLabel]="timerLabel()"
+  restartLabel="New Code"
+  [isDaily]="isDaily()"
+  (restart)="restartGame()"
+>
+  <ng-container toolbar>
+    <app-difficulty-selector
+      [value]="difficulty()"
+      (valueChange)="changeDifficulty($event)"
+      ariaLabel="Code Breaker difficulty"
+    />
+
+    <div class="meta-pills">
+      <span class="pill">{{ config().ruleSummary }}</span>
+      <span class="pill">
+        Left: <strong class="mono-num">{{ attemptsRemaining() }}</strong>
+      </span>
+    </div>
+  </ng-container>
+
+  <div class="breaker-layout">
+    <section class="board-card" aria-label="Code Breaker board">
+      <!-- Secret Code Header -->
+      <div class="secret-row">
+        <span class="secret-label">{{ status() === 'playing' ? 'Secret Code' : 'Solution' }}</span>
+        <div class="slots">
+          @if (status() === 'playing') {
+            @for (i of slotIndices; track i) {
+              <span class="peg-slot secret" aria-hidden="true">?</span>
+            }
+          } @else {
+            @for (colId of revealedSecret(); track $index) {
+              @let col = colorById(colId);
+              <span
+                class="peg filled animate-pop-in"
+                [style.background]="col.hex"
+                [style.borderColor]="col.ring"
+                [title]="col.name"
+              >
+                {{ col.symbol }}
+              </span>
+            }
+          }
+        </div>
+        <div class="clue-legend-mini" aria-hidden="true">
+          <span class="clue-dot exact"></span>
+          <span class="clue-dot misplaced"></span>
+        </div>
+      </div>
+
+      <!-- Previous Guesses -->
+      <div class="rows">
+        @for (row of history(); track row.attemptNumber) {
+          <div class="guess-row completed animate-fade-up">
+            <span class="row-num mono-num">{{ row.attemptNumber }}</span>
+            <div class="slots">
+              @for (colId of row.colors; track $index) {
+                @let col = colorById(colId);
+                <span
+                  class="peg filled"
+                  [style.background]="col.hex"
+                  [style.borderColor]="col.ring"
+                  [attr.aria-label]="col.name"
+                >
+                  {{ col.symbol }}
+                </span>
+              }
+            </div>
+            <div
+              class="clue-grid"
+              [attr.aria-label]="row.clue.exact + ' exact, ' + row.clue.misplaced + ' wrong position'"
+            >
+              @for (state of pegStates(row.clue); track $index) {
+                <span class="clue-dot" [class.exact]="state === 'exact'" [class.misplaced]="state === 'misplaced'"></span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Active Input Row -->
+        @if (status() === 'playing') {
+          <div class="guess-row active">
+            <span class="row-num mono-num">{{ attemptsUsed() + 1 }}</span>
+            <div class="slots">
+              @for (slot of currentGuess(); track $index; let i = $index) {
+                <button
+                  type="button"
+                  class="peg-slot interactive"
+                  [class.selected]="activeSlot() === i"
+                  [class.has-color]="slot !== null"
+                  [style.background]="slot ? colorById(slot).hex : null"
+                  [style.borderColor]="slot ? colorById(slot).ring : null"
+                  [attr.aria-label]="'Slot ' + (i + 1) + (slot ? ', ' + colorById(slot).name : ', empty')"
+                  (click)="selectSlot(i)"
+                >
+                  @if (slot) {
+                    {{ colorById(slot).symbol }}
+                  }
+                </button>
+              }
+            </div>
+            <span class="active-tag">Now</span>
+          </div>
+        }
+
+        <!-- Remaining Placeholder Rows -->
+        @for (num of emptyRows(); track num) {
+          <div class="guess-row upcoming" aria-hidden="true">
+            <span class="row-num mono-num">{{ num }}</span>
+            <div class="slots">
+              @for (i of slotIndices; track i) {
+                <span class="peg-slot ghost"></span>
+              }
+            </div>
+            <div class="clue-grid">
+              @for (i of slotIndices; track i) {
+                <span class="clue-dot ghost"></span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <aside class="palette-card" aria-label="Colour picker and clues guide">
+      <div class="section-label">Pick a Colour</div>
+      <div class="palette-grid">
+        @for (col of colors; track col.id) {
+          <button
+            type="button"
+            class="swatch-btn"
+            [disabled]="isColorDisabled(col.id)"
+            (click)="pickColor(col.id)"
+            [attr.aria-label]="'Select ' + col.name"
+          >
+            <span
+              class="swatch-peg"
+              [style.background]="col.hex"
+              [style.borderColor]="col.ring"
+            >
+              {{ col.symbol }}
+            </span>
+            <span class="swatch-name">{{ col.name }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="palette-actions">
+        <button
+          type="button"
+          class="btn btn-primary submit-btn"
+          [disabled]="!canSubmit()"
+          (click)="submitGuess()"
+        >
+          Submit Guess
+        </button>
+        <div class="secondary-row">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="status() !== 'playing'"
+            (click)="backspace()"
+          >
+            <app-icon name="backspace" [size]="15" />
+            <span>Undo</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            [disabled]="status() !== 'playing'"
+            (click)="clearGuess()"
+          >
+            <app-icon name="trash" [size]="15" />
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="section-label">Clue Guide</div>
+        <div class="legend-item">
+          <span class="clue-dot exact"></span>
+          <span>Right colour, right position</span>
+        </div>
+        <div class="legend-item">
+          <span class="clue-dot misplaced"></span>
+          <span>Right colour, wrong position</span>
+        </div>
+        <div class="legend-item">
+          <span class="clue-dot"></span>
+          <span>Colour not in remaining code</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  @if (status() !== 'playing') {
+    <app-result-banner
+      [tone]="status() === 'won' ? 'success' : 'error'"
+      [title]="status() === 'won' ? 'Code cracked!' : 'Out of attempts'"
+      [message]="status() === 'won'
+        ? 'Excellent deduction! You broke the secret combination in ' + attemptsUsed() + ' attempts.'
+        : 'The secret code has been revealed above. Study the clues and try cracking a fresh code.'"
+      [stats]="resultStats()"
+      primaryLabel="Play Again"
+      (primaryAction)="restartGame()"
+    />
+  }
+</app-game-shell>

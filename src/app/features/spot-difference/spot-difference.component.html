@@ -1,0 +1,94 @@
+<app-game-shell
+  title="Spot the Difference"
+  subtitle="Compare both original scenes carefully and click every difference you find."
+  icon="spot-difference"
+  accentBg="var(--tint-spot-bg)"
+  accentFg="var(--tint-spot-fg)"
+  [timerLabel]="timerLabel()"
+  restartLabel="Restart Scene"
+  [isDaily]="isDaily()"
+  (restart)="restartScene()"
+>
+  <ng-container toolbar>
+    <app-difficulty-selector
+      [value]="difficulty()"
+      (valueChange)="changeDifficulty($event)"
+      ariaLabel="Spot the Difference scene difficulty"
+    />
+
+    <div class="status-pills">
+      <span class="pill found">
+        Found: <strong class="mono-num">{{ foundCount() }} / {{ totalCount() }}</strong>
+      </span>
+      <span class="pill" [class.has-misses]="missCount() > 0">
+        Misses: <strong class="mono-num">{{ missCount() }}</strong>
+      </span>
+    </div>
+  </ng-container>
+
+  <div class="scene-intro">
+    <div>
+      <h2>{{ activeScene().title }}</h2>
+      <p>{{ activeScene().description }}</p>
+    </div>
+    @if (lastFoundLabel() && !completed()) {
+      <span class="found-toast animate-pop-in">
+        <app-icon name="check" [size]="14" />
+        Spotted: {{ lastFoundLabel() }}
+      </span>
+    }
+  </div>
+
+  <div class="scenes-grid">
+    <figure class="scene-panel">
+      <figcaption>Scene A · Original</figcaption>
+      <div class="scene-surface" (click)="handleSceneClick($event, 'left')">
+        <app-scene-svg
+          [sceneId]="activeScene().id"
+          variant="original"
+          [foundSpots]="foundSpots()"
+          [misses]="leftMisses()"
+        />
+      </div>
+    </figure>
+
+    <figure class="scene-panel">
+      <figcaption>Scene B · Modified</figcaption>
+      <div class="scene-surface" (click)="handleSceneClick($event, 'right')">
+        <app-scene-svg
+          [sceneId]="activeScene().id"
+          variant="modified"
+          [foundSpots]="foundSpots()"
+          [misses]="rightMisses()"
+        />
+      </div>
+    </figure>
+  </div>
+
+  <div class="checklist" aria-label="Differences tracker">
+    @for (diff of activeScene().differences; track diff.id; let i = $index) {
+      <span class="check-chip" [class.done]="foundIdSet().has(diff.id)">
+        @if (foundIdSet().has(diff.id)) {
+          <app-icon name="check" [size]="13" />
+          <span>{{ diff.label }}</span>
+        } @else {
+          <span class="mono-num">#{{ i + 1 }}</span>
+          <span>Hidden</span>
+        }
+      </span>
+    }
+  </div>
+
+  @if (completed()) {
+    <app-result-banner
+      tone="success"
+      title="All differences spotted!"
+      [message]="'Sharp eye! You found every single difference in ' + activeScene().title + '.'"
+      [stats]="resultStats()"
+      primaryLabel="Next Scene"
+      secondaryLabel="Replay Scene"
+      (primaryAction)="nextScene()"
+      (secondaryAction)="restartScene()"
+    />
+  }
+</app-game-shell>

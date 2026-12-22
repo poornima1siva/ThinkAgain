@@ -1,0 +1,135 @@
+<app-game-shell
+  title="5-Digit Number Memory"
+  subtitle="Memorize the number before it disappears, then type it back from memory."
+  icon="number-memory"
+  accentBg="var(--tint-memory-bg)"
+  accentFg="var(--tint-memory-fg)"
+  restartLabel="Reset Session"
+  [isDaily]="isDaily()"
+  (restart)="resetRun()"
+>
+  <ng-container toolbar>
+    <app-difficulty-selector
+      [value]="difficulty()"
+      [disabled]="phase() === 'memorize' || phase() === 'recall'"
+      (valueChange)="changeDifficulty($event)"
+      ariaLabel="Number memory difficulty"
+    />
+
+    <div class="meta-pills">
+      <span class="pill">Round <strong class="mono-num">{{ round() }}</strong></span>
+      <span class="pill">Digits <strong class="mono-num">{{ digitLength() }}</strong></span>
+      <span class="pill">Accuracy <strong class="mono-num">{{ sessionAccuracy() }}%</strong></span>
+      <span class="pill">Streak <strong class="mono-num">{{ streak() }}</strong></span>
+    </div>
+  </ng-container>
+
+  <section class="stage-card">
+    @switch (phase()) {
+      @case ('ready') {
+        <div class="stage-content animate-fade-up">
+          <span class="stage-badge">
+            <app-icon name="eye" [size]="15" />
+            <span>{{ config().label }}</span>
+          </span>
+          <h2>Ready to test your focus?</h2>
+          <p class="stage-desc">
+            A random <strong class="mono-num">{{ digitLength() }}-digit</strong> number will appear
+            for <strong>{{ memorizeSeconds() }} seconds</strong>. Once it hides, type it back
+            without peeking or writing it down. Each correct round adds one more digit.
+          </p>
+          <button type="button" class="btn btn-primary btn-lg" (click)="startRound()">
+            Show Number
+          </button>
+        </div>
+      }
+
+      @case ('memorize') {
+        <div class="stage-content animate-pop-in">
+          <span class="stage-badge active">
+            <app-icon name="eye" [size]="15" />
+            <span>Memorize · <span class="mono-num">{{ remainingSecondsDisplay() }}s</span> left</span>
+          </span>
+
+          <div class="target-number mono-num" aria-live="polite">
+            {{ currentTarget() }}
+          </div>
+
+          <div class="timer-track" aria-hidden="true">
+            <div class="timer-fill" [style.width.%]="countdownPercent()"></div>
+          </div>
+          <p class="hint">Hold the digits mentally — they will disappear completely when time runs out.</p>
+        </div>
+      }
+
+      @case ('recall') {
+        <form class="stage-content animate-fade-up" (ngSubmit)="submitAnswer()">
+          <span class="stage-badge hidden">
+            <app-icon name="eye-off" [size]="15" />
+            <span>Number hidden — enter from memory</span>
+          </span>
+
+          <h2>What was the {{ digitLength() }}-digit number?</h2>
+
+          <input
+            #answerInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            spellcheck="false"
+            class="recall-input mono-num"
+            [placeholder]="'Enter ' + digitLength() + ' digits'"
+            [ngModel]="userAnswer()"
+            (ngModelChange)="onAnswerChange($event)"
+            name="memoryAnswer"
+            aria-label="Enter the memorized number"
+          />
+
+          <button
+            type="submit"
+            class="btn btn-primary btn-lg"
+            [disabled]="userAnswer().length === 0"
+          >
+            Check Answer
+          </button>
+        </form>
+      }
+
+      @case ('result') {
+        @if (evaluation(); as evalRes) {
+          <div class="stage-content animate-fade-up">
+            <div class="diff-grid" aria-label="Digit-by-digit comparison">
+              @for (item of evalRes.comparisons; track item.index) {
+                <div class="diff-tile" [class.match]="item.match" [class.miss]="!item.match">
+                  <span class="diff-entered mono-num">{{ item.entered || '–' }}</span>
+                  @if (!item.match && item.expected) {
+                    <span class="diff-expected mono-num">{{ item.expected }}</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <p class="compare-legend">
+              Expected: <strong class="mono-num">{{ currentTarget() }}</strong>
+              <span class="sep">·</span>
+              Your answer: <strong class="mono-num">{{ userAnswer() }}</strong>
+            </p>
+
+            <app-result-banner
+              [tone]="evalRes.isExact ? 'success' : 'error'"
+              [title]="evalRes.isExact ? 'Exact match!' : 'Not quite right'"
+              [message]="evalRes.isExact
+                ? 'Sharp recall! Next round increases the length to ' + (digitLength() + 1) + ' digits.'
+                : 'Take a breath and try again from round 1 to sharpen your short-term memory.'"
+              [stats]="resultStats()"
+              [primaryLabel]="evalRes.isExact ? 'Next Round (' + (digitLength() + 1) + ' digits)' : 'Try Again'"
+              secondaryLabel="Reset Session"
+              (primaryAction)="nextRound()"
+              (secondaryAction)="resetRun()"
+            />
+          </div>
+        }
+      }
+    }
+  </section>
+</app-game-shell>

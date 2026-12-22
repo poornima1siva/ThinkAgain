@@ -1,12 +1,23 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { Navbar } from './shared/components/navbar/navbar.component';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
+  standalone: true,
+  imports: [RouterOutlet, Navbar],
+  template: `
+    <app-navbar />
+    <main>
+      <router-outlet />
+    </main>
+    <footer class="app-footer">
+      <div class="container footer-inner">
+        <span><strong>ThinkAgain</strong> — Think independently. Challenge your mind.</span>
+        <span class="footer-note">Progress saved locally in your browser.</span>
+      </div>
+    </footer>
+  `,
   styleUrl: './app.component.scss',
-  templateUrl: './app.component.html',
 })
-export class App {
-  protected readonly title = signal('think-again');
-}
+export class App {}
