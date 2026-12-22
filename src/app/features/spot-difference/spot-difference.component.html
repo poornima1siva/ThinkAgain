@@ -31,12 +31,14 @@
       <h2>{{ activeScene().title }}</h2>
       <p>{{ activeScene().description }}</p>
     </div>
-    @if (lastFoundLabel() && !completed()) {
-      <span class="found-toast animate-pop-in">
-        <app-icon name="check" [size]="14" />
-        Spotted: {{ lastFoundLabel() }}
-      </span>
-    }
+    <div class="toast-slot">
+      @if (lastFoundLabel() && !completed()) {
+        <span class="found-toast animate-pop-in">
+          <app-icon name="check" [size]="14" />
+          Spotted: {{ lastFoundLabel() }}
+        </span>
+      }
+    </div>
   </div>
 
   <div class="scenes-grid">

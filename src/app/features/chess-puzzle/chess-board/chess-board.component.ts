@@ -1,9 +1,11 @@
 import { Component, computed, input, output } from '@angular/core';
 import { BoardSquare, ChessSide, PendingPromotion } from '../chess-puzzle.model';
+import { ChessPiece } from './chess-piece.component';
 
 @Component({
   selector: 'app-chess-board',
   standalone: true,
+  imports: [ChessPiece],
   template: `
     <div class="board-shell">
       <div
@@ -41,12 +43,7 @@ import { BoardSquare, ChessSide, PendingPromotion } from '../chess-puzzle.model'
             }
 
             @if (sq.pieceCode) {
-              <img
-                [src]="'chess-pieces/' + sq.pieceCode + '.svg'"
-                [alt]="pieceAlt(sq.pieceCode)"
-                class="piece"
-                draggable="false"
-              />
+              <app-chess-piece class="piece" [code]="sq.pieceCode" />
             }
           </button>
         }
@@ -64,10 +61,7 @@ import { BoardSquare, ChessSide, PendingPromotion } from '../chess-puzzle.model'
                   [attr.aria-label]="'Promote to ' + pieceName(p)"
                   (click)="promotionSelect.emit(p)"
                 >
-                  <img
-                    [src]="'chess-pieces/' + orientation() + p.toUpperCase() + '.svg'"
-                    [alt]="pieceName(p)"
-                  />
+                  <app-chess-piece [code]="orientation() + p.toUpperCase()" />
                 </button>
               }
             </div>
@@ -241,7 +235,7 @@ import { BoardSquare, ChessSide, PendingPromotion } from '../chess-puzzle.model'
         border-color: var(--accent-primary);
       }
 
-      img {
+      app-chess-piece {
         width: 100%;
         height: 100%;
       }

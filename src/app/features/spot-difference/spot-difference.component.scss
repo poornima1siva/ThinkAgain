@@ -55,6 +55,12 @@
   }
 }
 
+.toast-slot {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+
 .found-toast {
   display: inline-flex;
   align-items: center;

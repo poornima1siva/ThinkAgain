@@ -1,49 +1,41 @@
 import { Routes } from '@angular/router';
+import { ChessPuzzle } from './features/chess-puzzle/chess-puzzle.component';
+import { CodeBreaker } from './features/code-breaker/code-breaker.component';
+import { Home } from './features/home/home.component';
+import { NumberMemory } from './features/number-memory/number-memory.component';
+import { SpotDifference } from './features/spot-difference/spot-difference.component';
+import { Sudoku } from './features/sudoku/sudoku.component';
 
 export const routes: Routes = [
   {
     path: '',
     title: 'ThinkAgain — Think independently. Challenge your mind.',
-    loadComponent: () =>
-      import('./features/home/home.component').then((m) => m.Home),
+    component: Home,
   },
   {
     path: 'games/sudoku',
     title: 'Sudoku — ThinkAgain',
-    loadComponent: () =>
-      import('./features/sudoku/sudoku.component').then((m) => m.Sudoku),
+    component: Sudoku,
   },
   {
     path: 'games/number-memory',
     title: '5-Digit Number Memory — ThinkAgain',
-    loadComponent: () =>
-      import('./features/number-memory/number-memory.component').then(
-        (m) => m.NumberMemory
-      ),
+    component: NumberMemory,
   },
   {
     path: 'games/chess-puzzle',
     title: 'Chess Puzzle — ThinkAgain',
-    loadComponent: () =>
-      import('./features/chess-puzzle/chess-puzzle.component').then(
-        (m) => m.ChessPuzzle
-      ),
+    component: ChessPuzzle,
   },
   {
     path: 'games/spot-difference',
     title: 'Spot the Difference — ThinkAgain',
-    loadComponent: () =>
-      import('./features/spot-difference/spot-difference.component').then(
-        (m) => m.SpotDifference
-      ),
+    component: SpotDifference,
   },
   {
     path: 'games/code-breaker',
     title: 'Code Breaker — ThinkAgain',
-    loadComponent: () =>
-      import('./features/code-breaker/code-breaker.component').then(
-        (m) => m.CodeBreaker
-      ),
+    component: CodeBreaker,
   },
   {
     path: '**',
