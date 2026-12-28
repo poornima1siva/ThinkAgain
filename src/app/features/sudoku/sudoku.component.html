@@ -76,20 +76,12 @@
       <div class="pad-actions">
         <button
           type="button"
-          class="btn btn-secondary"
+          class="btn btn-secondary erase-btn"
           [disabled]="completed() || !selected()"
           (click)="clearSelectedCell()"
         >
           <app-icon name="backspace" [size]="16" />
-          <span>Erase</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-ghost"
-          (click)="resetCurrentPuzzle()"
-        >
-          <app-icon name="restart" [size]="15" />
-          <span>Reset</span>
+          <span>Erase Cell</span>
         </button>
       </div>
 

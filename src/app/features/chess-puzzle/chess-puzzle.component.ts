@@ -56,6 +56,7 @@ export class ChessPuzzle implements OnInit, OnDestroy {
   protected readonly wrongAttempts = signal(0);
   protected readonly feedbackText = signal<string>('');
   protected readonly elapsedSeconds = signal(0);
+  protected readonly solvedPuzzleIds = signal<ReadonlySet<string>>(new Set());
 
   protected readonly filteredPuzzles = computed(() =>
     CHESS_PUZZLES.filter((p) => p.difficulty === this.difficulty())
@@ -293,6 +294,11 @@ export class ChessPuzzle implements OnInit, OnDestroy {
 
   private completePuzzle(): void {
     this.status.set('solved');
+    this.solvedPuzzleIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(this.activePuzzle().id);
+      return next;
+    });
     this.stopTimer();
     this.feedbackText.set('');
     const accuracy = Math.max(0, Math.round(100 / (1 + this.wrongAttempts())));

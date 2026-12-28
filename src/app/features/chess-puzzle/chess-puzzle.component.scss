@@ -5,9 +5,13 @@
 }
 
 .puzzle-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   min-width: 38px;
   height: 36px;
-  padding: 0 0.6rem;
+  padding: 0 0.65rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-light);
   background: var(--bg-surface);
@@ -23,6 +27,12 @@
     color: var(--ink-primary);
   }
 
+  &.solved:not(.active) {
+    background: var(--status-success-bg);
+    border-color: var(--status-success-border);
+    color: var(--status-success);
+  }
+
   &.active {
     background: var(--accent-primary);
     border-color: var(--accent-primary);
@@ -32,13 +42,13 @@
 
 .chess-layout {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-5);
   align-items: start;
 
   @media (min-width: 900px) {
-    grid-template-columns: minmax(0, 520px) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, min(500px, 65vh)) minmax(270px, 340px);
     justify-content: center;
-    gap: var(--space-8);
+    gap: var(--space-6);
   }
 }
 

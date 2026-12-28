@@ -22,9 +22,14 @@
           type="button"
           class="puzzle-tab"
           [class.active]="i === puzzleIndex()"
+          [class.solved]="solvedPuzzleIds().has(p.id)"
           (click)="selectPuzzleByIndex(i)"
+          [attr.title]="p.title + (solvedPuzzleIds().has(p.id) ? ' (Solved)' : '')"
         >
-          #{{ i + 1 }}
+          @if (solvedPuzzleIds().has(p.id)) {
+            <app-icon name="check" [size]="12" />
+          }
+          <span>#{{ i + 1 }}</span>
         </button>
       }
     </div>

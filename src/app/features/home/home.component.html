@@ -4,9 +4,8 @@
       <h1>ThinkAgain</h1>
       <p class="tagline">Think independently. Challenge your mind.</p>
       <p class="purpose">
-        Modern tools can solve almost anything in a second—which makes regular mental practice
-        more valuable than ever. Build sharper memory, deeper focus, and stronger logical
-        reasoning through five focused, distraction-free puzzles.
+        Train memory, focus, and logical reasoning with five distraction-free puzzles —
+        no accounts, no AI shortcuts, and everything saved privately in your browser.
       </p>
       <div class="hero-actions">
         <a
@@ -17,7 +16,7 @@
           <span>Play Daily Challenge</span>
           <app-icon name="arrow-right" [size]="16" />
         </a>
-        <a href="#games" class="btn btn-secondary">Browse All 5 Games</a>
+        <a href="#games" class="btn btn-secondary">Browse Games</a>
       </div>
     </div>
 
@@ -64,19 +63,14 @@
 </section>
 
 <section class="container progress-section" aria-label="Your Progress">
-  <div class="section-head">
-    <h2>Your Progress</h2>
-    <span class="section-note">Saved locally · No account required</span>
-  </div>
-
   <div class="progress-panel">
     <div class="metric">
       <span class="metric-value mono-num">{{ progress.totalWon() }}</span>
-      <span class="metric-label">Challenges Solved</span>
+      <span class="metric-label">Solved</span>
     </div>
     <div class="metric">
       <span class="metric-value mono-num">{{ progress.totalPlayed() }}</span>
-      <span class="metric-label">Total Attempts</span>
+      <span class="metric-label">Attempts</span>
     </div>
     <div class="metric">
       <span class="metric-value mono-num">{{ progress.overallAccuracy() }}%</span>
@@ -91,7 +85,13 @@
         <span class="metric-label">Games Explored</span>
         <span class="mono-num explore-count">{{ progress.gamesExplored() }} / {{ games.length }}</span>
       </div>
-      <div class="progress-track" role="progressbar" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+      <div
+        class="progress-track"
+        role="progressbar"
+        [attr.aria-valuenow]="progressPercent()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
         <div class="progress-fill" [style.width.%]="progressPercent()"></div>
       </div>
     </div>
@@ -101,19 +101,19 @@
 <section id="games" class="container games-section" aria-label="Available Games">
   <div class="section-head">
     <h2>Choose a Challenge</h2>
-    <span class="section-note">Five core disciplines for everyday thinking</span>
+    <span class="section-note">Five core disciplines for independent thinking</span>
   </div>
 
   <div class="games-grid">
-    @for (game of games; track game.id) {
-      <article class="game-card">
+    @for (game of games; track game.id; let i = $index) {
+      <article class="game-card" [class.featured]="i < 2">
         <div class="card-top">
           <span
             class="game-icon"
             [style.background]="game.accentBg"
             [style.color]="game.accentFg"
           >
-            <app-icon [name]="game.id" [size]="22" />
+            <app-icon [name]="game.id" [size]="21" />
           </span>
           <span class="skill-tag">{{ game.skillTag }}</span>
         </div>
@@ -123,29 +123,26 @@
           <p>{{ game.description }}</p>
         </div>
 
-        <div class="card-meta">
-          <span class="diff-text">{{ game.difficultyLabel }}</span>
-          <span class="dot" aria-hidden="true">·</span>
-          <span>{{ game.estimatedTime }}</span>
-        </div>
-
-        <div class="card-stats">
-          @if (getGamePlayed(game.id) > 0) {
-            <span class="mono-num">{{ getGameWon(game.id) }}/{{ getGamePlayed(game.id) }} won</span>
-            @if (getGameBestTime(game.id); as bestTime) {
-              <span class="mono-num">Best {{ bestTime }}</span>
-            } @else if (getGameAccuracy(game.id); as acc) {
-              <span class="mono-num">{{ acc }}% acc</span>
+        <div class="card-footer">
+          <div class="card-meta">
+            <span>{{ game.estimatedTime }}</span>
+            <span class="dot" aria-hidden="true">·</span>
+            @if (getGamePlayed(game.id) > 0) {
+              <span class="mono-num stat-highlight">{{ getGameWon(game.id) }}/{{ getGamePlayed(game.id) }} won</span>
+              @if (getGameBestTime(game.id); as bestTime) {
+                <span class="dot" aria-hidden="true">·</span>
+                <span class="mono-num">Best {{ bestTime }}</span>
+              }
+            } @else {
+              <span>Easy–Hard</span>
             }
-          } @else {
-            <span>Not played yet</span>
-          }
-        </div>
+          </div>
 
-        <a [routerLink]="game.route" class="btn btn-primary play-btn">
-          <span>Play Now</span>
-          <app-icon name="arrow-right" [size]="15" />
-        </a>
+          <a [routerLink]="game.route" class="btn btn-primary play-btn">
+            <span>Play Now</span>
+            <app-icon name="arrow-right" [size]="15" />
+          </a>
+        </div>
       </article>
     }
   </div>

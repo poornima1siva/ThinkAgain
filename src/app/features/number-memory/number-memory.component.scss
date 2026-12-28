@@ -18,12 +18,12 @@
 }
 
 .stage-card {
-  max-width: 720px;
+  max-width: 660px;
   margin-inline: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
-  padding: clamp(1.75rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 3.8vw, 2.6rem);
   box-shadow: var(--shadow-sm);
 }
 

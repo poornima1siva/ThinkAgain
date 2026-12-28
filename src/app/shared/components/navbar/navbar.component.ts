@@ -42,8 +42,8 @@ import { Icon } from '../icon/icon.component';
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(247, 246, 242, 0.86);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-light);
     }
 
@@ -51,7 +51,7 @@ import { Icon } from '../icon/icon.component';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 62px;
+      height: 56px;
       gap: var(--space-4);
     }
 

@@ -77,7 +77,7 @@ import { ChessPiece } from './chess-piece.component';
     .board-shell {
       position: relative;
       width: 100%;
-      max-width: 520px;
+      max-width: min(500px, 65vh);
       margin-inline: auto;
     }
 
@@ -86,9 +86,9 @@ import { ChessPiece } from './chess-piece.component';
       grid-template-columns: repeat(8, 1fr);
       aspect-ratio: 1;
       width: 100%;
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
-      border: 2px solid #2d322f;
+      border: 2px solid #374151;
       box-shadow: var(--shadow-md);
       user-select: none;
 
@@ -107,13 +107,13 @@ import { ChessPiece } from './chess-piece.component';
       transition: background-color 110ms ease;
 
       &.light {
-        background: #f0ebe0;
-        color: #5c6e60;
+        background: #f1f5f4;
+        color: #4f6f6a;
       }
 
       &.dark {
-        background: #6d8f7e;
-        color: #f0ebe0;
+        background: #5b827b;
+        color: #f1f5f4;
       }
 
       &.last-move.light {

@@ -62,7 +62,8 @@ export class CodeBreaker implements OnInit, OnDestroy {
 
   protected readonly emptyRows = computed(() => {
     const remaining = Math.max(0, this.config().maxAttempts - this.history().length - (this.status() === 'playing' ? 1 : 0));
-    return Array.from({ length: remaining }, (_, i) => this.history().length + 2 + i);
+    const visible = Math.min(remaining, 2);
+    return Array.from({ length: visible }, (_, i) => this.history().length + 2 + i);
   });
 
   protected readonly slotIndices = [0, 1, 2, 3] as const;
