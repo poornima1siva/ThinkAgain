@@ -86,10 +86,10 @@ import { ChessPiece } from './chess-piece.component';
       grid-template-columns: repeat(8, 1fr);
       aspect-ratio: 1;
       width: 100%;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
-      border: 2px solid #374151;
-      box-shadow: var(--shadow-md);
+      border: 3px solid #2b3446;
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(16, 185, 129, 0.22);
       user-select: none;
 
       &.disabled .sq {
@@ -107,13 +107,13 @@ import { ChessPiece } from './chess-piece.component';
       transition: background-color 110ms ease;
 
       &.light {
-        background: #f1f5f4;
-        color: #4f6f6a;
+        background: #e6eee9;
+        color: #2f5b52;
       }
 
       &.dark {
-        background: #5b827b;
-        color: #f1f5f4;
+        background: #3d6e62;
+        color: #e6eee9;
       }
 
       &.last-move.light {

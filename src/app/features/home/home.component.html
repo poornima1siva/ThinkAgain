@@ -1,35 +1,45 @@
 <section class="hero">
   <div class="container hero-grid">
     <div class="hero-copy animate-fade-up">
-      <h1>ThinkAgain</h1>
+      <h1>Think<span class="accent-text">Again</span><span class="accent-dot">.</span></h1>
       <p class="tagline">Think independently. Challenge your mind.</p>
       <p class="purpose">
-        Train memory, focus, and logical reasoning with five distraction-free puzzles —
-        no accounts, no AI shortcuts, and everything saved privately in your browser.
+        Your personal cognitive arcade — five tactile, distraction-free puzzles built to sharpen
+        logic, working memory, focus, and strategic thinking. No accounts. No AI shortcuts.
       </p>
+
       <div class="hero-actions">
         <a
           [routerLink]="daily().game.route"
           [queryParams]="{ daily: '1', difficulty: daily().difficulty }"
-          class="btn btn-primary"
+          class="btn btn-primary hero-cta"
         >
           <span>Play Daily Challenge</span>
           <app-icon name="arrow-right" [size]="16" />
         </a>
-        <a href="#games" class="btn btn-secondary">Browse Games</a>
+        <a href="#games" class="btn btn-secondary">Explore All 5 Games</a>
+      </div>
+
+      <div class="hero-pillars" aria-label="Core disciplines">
+        <span class="pillar">Logic</span>
+        <span class="pillar">Memory</span>
+        <span class="pillar">Strategy</span>
+        <span class="pillar">Focus</span>
+        <span class="pillar">Deduction</span>
       </div>
     </div>
 
-    <aside class="daily-card animate-fade-up" aria-label="Daily Challenge">
+    <aside class="daily-card animate-fade-up" [attr.data-game]="daily().game.id" aria-label="Daily Challenge">
+      <div class="daily-glow" aria-hidden="true"></div>
       <div class="daily-top">
         <span class="daily-kicker">
           <app-icon name="calendar" [size]="14" />
-          Daily Challenge · {{ daily().displayDate }}
+          Daily Drop · {{ daily().displayDate }}
         </span>
         @if (daily().completed) {
           <span class="done-badge">
             <app-icon name="check" [size]="13" />
-            Completed
+            Cleared
           </span>
         }
       </div>
@@ -40,11 +50,11 @@
           [style.background]="daily().game.accentBg"
           [style.color]="daily().game.accentFg"
         >
-          <app-icon [name]="daily().game.id" [size]="24" />
+          <app-icon [name]="daily().game.id" [size]="26" />
         </span>
         <div>
+          <span class="daily-sub">{{ daily().game.skillTag }} · {{ difficultyLabel() }}</span>
           <h2>{{ daily().game.title }}</h2>
-          <p class="daily-meta">{{ daily().game.skillTag }} · {{ difficultyLabel() }}</p>
         </div>
       </div>
 
@@ -55,8 +65,8 @@
         [queryParams]="{ daily: '1', difficulty: daily().difficulty }"
         class="btn btn-warm daily-cta"
       >
-        <span>{{ daily().completed ? 'Replay Today’s Challenge' : 'Start Challenge' }}</span>
-        <app-icon name="arrow-right" [size]="15" />
+        <span>{{ daily().completed ? 'Replay Today’s Challenge' : 'Enter Daily Arena' }}</span>
+        <app-icon name="arrow-right" [size]="16" />
       </a>
     </aside>
   </div>
@@ -66,33 +76,33 @@
   <div class="progress-panel">
     <div class="metric">
       <span class="metric-value mono-num">{{ progress.totalWon() }}</span>
-      <span class="metric-label">Solved</span>
+      <span class="metric-label">Challenges Won</span>
     </div>
     <div class="metric">
       <span class="metric-value mono-num">{{ progress.totalPlayed() }}</span>
-      <span class="metric-label">Attempts</span>
+      <span class="metric-label">Total Runs</span>
     </div>
     <div class="metric">
-      <span class="metric-value mono-num">{{ progress.overallAccuracy() }}%</span>
-      <span class="metric-label">Success Rate</span>
+      <span class="metric-value mono-num accent">{{ progress.overallAccuracy() }}%</span>
+      <span class="metric-label">Win Rate</span>
     </div>
     <div class="metric">
-      <span class="metric-value mono-num">{{ progress.dailyStreak() }}</span>
+      <span class="metric-value mono-num warm">{{ progress.dailyStreak() }}</span>
       <span class="metric-label">Daily Streak</span>
     </div>
     <div class="metric explore">
       <div class="explore-head">
-        <span class="metric-label">Games Explored</span>
+        <span class="metric-label">Arcade Mastery</span>
         <span class="mono-num explore-count">{{ progress.gamesExplored() }} / {{ games.length }}</span>
       </div>
-      <div
-        class="progress-track"
-        role="progressbar"
-        [attr.aria-valuenow]="progressPercent()"
-        aria-valuemin="0"
-        aria-valuemax="100"
-      >
-        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      <div class="pip-row" aria-hidden="true">
+        @for (game of games; track game.id) {
+          <span
+            class="pip"
+            [class.lit]="getGamePlayed(game.id) > 0"
+            [attr.data-game]="game.id"
+          ></span>
+        }
       </div>
     </div>
   </div>
@@ -100,48 +110,108 @@
 
 <section id="games" class="container games-section" aria-label="Available Games">
   <div class="section-head">
-    <h2>Choose a Challenge</h2>
-    <span class="section-note">Five core disciplines for independent thinking</span>
+    <div>
+      <h2>The Arcade</h2>
+      <p class="section-note">Five distinct cognitive challenges — pick your discipline.</p>
+    </div>
   </div>
 
   <div class="games-grid">
     @for (game of games; track game.id; let i = $index) {
-      <article class="game-card" [class.featured]="i < 2">
-        <div class="card-top">
-          <span
-            class="game-icon"
-            [style.background]="game.accentBg"
-            [style.color]="game.accentFg"
-          >
-            <app-icon [name]="game.id" [size]="21" />
-          </span>
+      <article
+        class="game-card"
+        [class.featured]="i < 2"
+        [attr.data-game]="game.id"
+      >
+        <!-- Unique Miniature Arcade Artwork Band -->
+        <div class="art-band" aria-hidden="true">
+          @switch (game.id) {
+            @case ('sudoku') {
+              <div class="art-sudoku">
+                <span class="s-cell filled">4</span>
+                <span class="s-cell"></span>
+                <span class="s-cell filled hi">9</span>
+                <span class="s-cell"></span>
+                <span class="s-cell filled">7</span>
+                <span class="s-cell"></span>
+                <span class="s-cell filled">2</span>
+                <span class="s-cell filled hi">6</span>
+                <span class="s-cell"></span>
+              </div>
+            }
+            @case ('number-memory') {
+              <div class="art-memory">
+                <div class="m-digits mono-num">
+                  <span>5</span><span>8</span><span class="focus">2</span><span>9</span><span>1</span>
+                </div>
+                <div class="m-bar"><span></span></div>
+              </div>
+            }
+            @case ('chess-puzzle') {
+              <div class="art-chess">
+                <div class="c-grid">
+                  <span class="sq l"></span><span class="sq d"></span><span class="sq l"></span><span class="sq d target"></span>
+                  <span class="sq d"></span><span class="sq l"></span><span class="sq d"></span><span class="sq l"></span>
+                  <span class="sq l"></span><span class="sq d piece">♞</span><span class="sq l"></span><span class="sq d"></span>
+                  <span class="sq d"></span><span class="sq l"></span><span class="sq d"></span><span class="sq l"></span>
+                </div>
+              </div>
+            }
+            @case ('spot-difference') {
+              <div class="art-spot">
+                <span class="lens left"></span>
+                <span class="lens right"></span>
+                <span class="reticle"></span>
+              </div>
+            }
+            @case ('code-breaker') {
+              <div class="art-code">
+                <div class="cb-pegs">
+                  <span class="cb-peg c1">●</span>
+                  <span class="cb-peg c2">▲</span>
+                  <span class="cb-peg c3">■</span>
+                  <span class="cb-peg c4">◆</span>
+                </div>
+                <div class="cb-clues">
+                  <span class="ok"></span><span class="ok"></span>
+                  <span class="mid"></span><span></span>
+                </div>
+              </div>
+            }
+          }
           <span class="skill-tag">{{ game.skillTag }}</span>
         </div>
 
-        <div class="card-body">
-          <h3>{{ game.title }}</h3>
-          <p>{{ game.description }}</p>
-        </div>
-
-        <div class="card-footer">
-          <div class="card-meta">
-            <span>{{ game.estimatedTime }}</span>
-            <span class="dot" aria-hidden="true">·</span>
-            @if (getGamePlayed(game.id) > 0) {
-              <span class="mono-num stat-highlight">{{ getGameWon(game.id) }}/{{ getGamePlayed(game.id) }} won</span>
-              @if (getGameBestTime(game.id); as bestTime) {
-                <span class="dot" aria-hidden="true">·</span>
-                <span class="mono-num">Best {{ bestTime }}</span>
-              }
-            } @else {
-              <span>Easy–Hard</span>
-            }
+        <div class="card-content">
+          <div class="card-title-row">
+            <span class="game-icon">
+              <app-icon [name]="game.id" [size]="19" />
+            </span>
+            <h3>{{ game.title }}</h3>
           </div>
 
-          <a [routerLink]="game.route" class="btn btn-primary play-btn">
-            <span>Play Now</span>
-            <app-icon name="arrow-right" [size]="15" />
-          </a>
+          <p class="card-desc">{{ game.description }}</p>
+
+          <div class="card-footer">
+            <div class="card-meta">
+              <span>{{ game.estimatedTime }}</span>
+              <span class="dot" aria-hidden="true">·</span>
+              @if (getGamePlayed(game.id) > 0) {
+                <span class="mono-num stat-highlight">{{ getGameWon(game.id) }}/{{ getGamePlayed(game.id) }} won</span>
+                @if (getGameBestTime(game.id); as bestTime) {
+                  <span class="dot" aria-hidden="true">·</span>
+                  <span class="mono-num">Best {{ bestTime }}</span>
+                }
+              } @else {
+                <span>Easy · Medium · Hard</span>
+              }
+            </div>
+
+            <a [routerLink]="game.route" class="btn play-btn">
+              <span>Play Now</span>
+              <app-icon name="arrow-right" [size]="15" />
+            </a>
+          </div>
         </div>
       </article>
     }
@@ -151,7 +221,7 @@
 @if (recentEntries().length > 0) {
   <section class="container recent-section" aria-label="Recent Activity">
     <div class="section-head">
-      <h2>Recent Activity</h2>
+      <h2>Recent Runs</h2>
     </div>
     <div class="activity-list">
       @for (entry of recentEntries(); track entry.id) {

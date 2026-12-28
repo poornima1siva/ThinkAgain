@@ -40,7 +40,7 @@
   align-items: start;
 
   @media (min-width: 860px) {
-    grid-template-columns: minmax(0, min(500px, 64vh)) 260px;
+    grid-template-columns: minmax(0, min(500px, 64vh)) 264px;
     justify-content: center;
     gap: var(--space-6);
   }
@@ -62,10 +62,10 @@
   aspect-ratio: 1;
   width: 100%;
   background: var(--bg-surface);
-  border: 2px solid #374151;
-  border-radius: 12px;
+  border: 2px solid #475569;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(59, 130, 246, 0.14);
 }
 
 .cell {
@@ -75,10 +75,10 @@
   border: none;
   border-right: 1px solid var(--border-light);
   border-bottom: 1px solid var(--border-light);
-  background: var(--bg-surface);
-  color: var(--tint-sudoku-fg);
+  background: #151923;
+  color: #60a5fa;
   padding: 0;
-  transition: background-color 110ms ease;
+  transition: background-color 110ms ease, color 110ms ease;
 
   &:nth-child(9n) {
     border-right: none;
@@ -89,11 +89,11 @@
   }
 
   &.box-right {
-    border-right: 2px solid #374151;
+    border-right: 2px solid #4b5a73;
   }
 
   &.box-bottom {
-    border-bottom: 2px solid #374151;
+    border-bottom: 2px solid #4b5a73;
   }
 
   &.fixed {
@@ -101,22 +101,22 @@
   }
 
   &.peer {
-    background: #f3f5f8;
+    background: #1c2230;
   }
 
   &.same-val {
-    background: #dcebf9;
+    background: rgba(59, 130, 246, 0.24);
   }
 
   &.selected {
-    background: #c7e2f8;
-    box-shadow: inset 0 0 0 2px var(--tint-sudoku-fg);
+    background: rgba(59, 130, 246, 0.34);
+    box-shadow: inset 0 0 0 2px #60a5fa;
     z-index: 2;
   }
 
   &.mistake {
-    background: var(--status-error-bg);
-    color: var(--status-error);
+    background: rgba(244, 63, 94, 0.22);
+    color: #fda4af;
     animation: shakeX 280ms var(--ease-out);
 
     &.selected {
@@ -126,13 +126,13 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--tint-sudoku-fg);
+    box-shadow: inset 0 0 0 2px #60a5fa;
     z-index: 3;
   }
 }
 
 .cell-num {
-  font-size: clamp(0.98rem, 3vw, 1.4rem);
+  font-size: clamp(0.98rem, 3vw, 1.42rem);
   font-weight: 600;
   line-height: 1;
 }
@@ -146,7 +146,7 @@
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
   padding: var(--space-4);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-inset), var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -161,8 +161,9 @@
 
 .pad-label {
   font-size: 0.76rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-muted);
+  font-family: var(--font-display);
 
   @media (max-width: 859px) {
     display: none;
@@ -189,40 +190,44 @@
   min-height: 46px;
   padding: 0.25rem 0;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-light);
-  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  background: var(--bg-elevated);
   color: var(--ink-primary);
+  box-shadow: var(--shadow-inset), 0 2px 0 rgba(0, 0, 0, 0.35);
   transition: background-color var(--transition-fast), border-color var(--transition-fast),
-    transform var(--transition-fast);
+    transform var(--transition-fast), color var(--transition-fast);
 
   @media (min-width: 860px) {
-    min-height: 52px;
+    min-height: 54px;
   }
 
   &:hover:not(:disabled) {
     background: var(--tint-sudoku-bg);
-    border-color: #bfdbfe;
-    color: var(--tint-sudoku-fg);
+    border-color: var(--tint-sudoku-fg);
+    color: #93c5fd;
+    transform: translateY(-1px);
   }
 
   &:active:not(:disabled) {
     transform: translateY(1px);
+    box-shadow: none;
   }
 
   &:disabled {
-    opacity: 0.35;
+    opacity: 0.3;
     cursor: not-allowed;
+    box-shadow: none;
   }
 }
 
 .digit {
-  font-size: clamp(1rem, 2.5vw, 1.2rem);
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
   font-weight: 700;
   line-height: 1;
 }
 
 .rem {
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   color: var(--ink-muted);
   line-height: 1;
 }
@@ -239,7 +244,7 @@
 .tip {
   font-size: 0.8rem;
   color: var(--ink-muted);
-  line-height: 1.45;
+  line-height: 1.48;
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-light);
 

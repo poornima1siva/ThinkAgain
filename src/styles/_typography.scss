@@ -2,26 +2,26 @@ h1, h2, h3, h4 {
   font-family: var(--font-display);
   color: var(--ink-primary);
   margin: 0;
-  letter-spacing: -0.025em;
-  line-height: 1.16;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
 }
 
 h1 {
-  font-weight: 800;
-  font-size: clamp(2rem, 4vw, 3.1rem);
-  letter-spacing: -0.036em;
+  font-weight: 700;
+  font-size: clamp(2.4rem, 5vw, 3.85rem);
+  letter-spacing: -0.04em;
 }
 
 h2 {
   font-weight: 700;
-  font-size: clamp(1.25rem, 2vw, 1.55rem);
-  letter-spacing: -0.022em;
+  font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+  letter-spacing: -0.026em;
 }
 
 h3 {
   font-weight: 700;
-  font-size: 1.08rem;
-  letter-spacing: -0.015em;
+  font-size: 1.18rem;
+  letter-spacing: -0.02em;
 }
 
 p {

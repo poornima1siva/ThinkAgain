@@ -55,33 +55,35 @@ export interface ResultStat {
   `,
   styles: `
     .result-card {
-      margin-top: var(--space-5);
+      margin-top: var(--space-4);
       padding: var(--space-5) var(--space-6);
       border-radius: var(--radius-md);
       background: var(--bg-surface);
       border: 1px solid var(--border-default);
-      box-shadow: var(--shadow-sm);
+      box-shadow: var(--shadow-inset), var(--shadow-md);
       display: flex;
       flex-direction: column;
       gap: var(--space-4);
 
       &.success {
-        background: var(--status-success-bg);
+        background: linear-gradient(145deg, rgba(16, 185, 129, 0.16), rgba(21, 24, 33, 0.96));
         border-color: var(--status-success-border);
 
         .result-icon {
           background: var(--status-success);
-          color: #fff;
+          color: #052216;
+          box-shadow: 0 0 18px -4px rgba(52, 211, 153, 0.6);
         }
       }
 
       &.error {
-        background: var(--status-error-bg);
+        background: linear-gradient(145deg, rgba(244, 63, 94, 0.16), rgba(21, 24, 33, 0.96));
         border-color: var(--status-error-border);
 
         .result-icon {
           background: var(--status-error);
-          color: #fff;
+          color: #2b0610;
+          box-shadow: 0 0 18px -4px rgba(251, 113, 133, 0.55);
         }
       }
     }
@@ -92,7 +94,7 @@ export interface ResultStat {
       gap: var(--space-3);
 
       h3 {
-        font-size: 1.12rem;
+        font-size: 1.15rem;
         margin-bottom: 2px;
       }
 
@@ -103,14 +105,14 @@ export interface ResultStat {
     }
 
     .result-icon {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: var(--radius-sm);
       display: grid;
       place-items: center;
       flex-shrink: 0;
       background: var(--accent-primary);
-      color: #fff;
+      color: var(--ink-inverse);
     }
 
     .stats-row {
@@ -118,7 +120,7 @@ export interface ResultStat {
       flex-wrap: wrap;
       gap: var(--space-6);
       padding-top: var(--space-3);
-      border-top: 1px solid rgba(24, 24, 22, 0.08);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .stat-item {
@@ -128,16 +130,16 @@ export interface ResultStat {
     }
 
     .stat-value {
-      font-size: 1.2rem;
+      font-size: 1.25rem;
       font-weight: 700;
       color: var(--ink-primary);
     }
 
     .stat-label {
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--ink-muted);
     }
 

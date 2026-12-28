@@ -25,36 +25,38 @@ import { Difficulty } from '../../../core/models/game.model';
     .segmented {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
+      gap: 3px;
       padding: 3px;
       border-radius: var(--radius-sm);
-      background: var(--bg-subtle);
+      background: var(--bg-surface);
       border: 1px solid var(--border-light);
     }
 
     .segment-btn {
       border: none;
       background: transparent;
-      color: var(--ink-secondary);
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 0.38rem 0.8rem;
+      color: var(--ink-muted);
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.36rem 0.82rem;
       border-radius: 7px;
       transition: background-color var(--transition-fast), color var(--transition-fast),
         box-shadow var(--transition-fast);
 
       &:hover:not(:disabled):not(.active) {
         color: var(--ink-primary);
+        background: var(--bg-subtle);
       }
 
       &.active {
-        background: var(--bg-surface);
-        color: var(--ink-primary);
-        box-shadow: var(--shadow-xs);
+        background: var(--accent-primary);
+        color: var(--ink-inverse);
+        box-shadow: 0 2px 10px -2px rgba(45, 212, 191, 0.45);
       }
 
       &:disabled {
-        opacity: 0.5;
+        opacity: 0.4;
         cursor: not-allowed;
       }
     }
