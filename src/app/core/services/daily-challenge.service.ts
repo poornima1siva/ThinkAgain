@@ -20,6 +20,13 @@ const DAILY_PROMPTS: Record<GameId, string> = {
   'chess-puzzle': 'Spot the winning tactic in today’s featured chess position.',
   'spot-difference': 'Find every hidden difference in today’s illustrated scene.',
   'code-breaker': 'Crack today’s hidden 4-colour combination before running out of tries.',
+  wordle: 'Deduce today’s secret 5-letter word in as few tries as possible.',
+  'word-connections': 'Group all 16 words into 4 hidden categories before running out of mistakes.',
+  'word-search': 'Scan the grid carefully and locate every hidden themed word.',
+  numberle: 'Solve today’s hidden arithmetic equation using exact and misplaced clues.',
+  waffle: 'Swap letter tiles to align all 6 intersecting words within your swap budget.',
+  nonogram: 'Decode the row and column clues to reveal today’s hidden binary pattern.',
+  'rush-hour': 'Plan your slides carefully to guide the red car out through the exit gate.',
 };
 
 @Injectable({ providedIn: 'root' })

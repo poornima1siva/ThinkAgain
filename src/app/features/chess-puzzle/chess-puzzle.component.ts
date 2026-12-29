@@ -8,10 +8,12 @@ import { createSeededRng, formatDuration } from '../../core/utils/seeded-rng';
 import { DifficultySelector } from '../../shared/components/difficulty-selector/difficulty-selector.component';
 import { GameShell } from '../../shared/components/game-shell/game-shell.component';
 import { Icon } from '../../shared/components/icon/icon.component';
+import { LevelBar } from '../../shared/components/level-bar/level-bar.component';
 import {
   ResultBanner,
   ResultStat,
 } from '../../shared/components/result-banner/result-banner.component';
+import { getLevelDifficulty } from '../../core/utils/level-progression';
 import { ChessBoard } from './chess-board/chess-board.component';
 import { BoardSquare, ChessPuzzleDef, PendingPromotion } from './chess-puzzle.model';
 import { CHESS_PUZZLES } from './chess-puzzles.data';
@@ -21,7 +23,7 @@ type PuzzleStatus = 'playing' | 'solved' | 'revealed';
 @Component({
   selector: 'app-chess-puzzle',
   standalone: true,
-  imports: [GameShell, DifficultySelector, ChessBoard, ResultBanner, Icon],
+  imports: [GameShell, DifficultySelector, LevelBar, ChessBoard, ResultBanner, Icon],
   templateUrl: './chess-puzzle.component.html',
   styleUrl: './chess-puzzle.component.scss',
 })
@@ -36,6 +38,7 @@ export class ChessPuzzle implements OnInit, OnDestroy {
   private wrongTimeout: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly difficulty = signal<Difficulty>('easy');
+  protected readonly currentLevel = signal(1);
   protected readonly isDaily = signal(false);
   protected readonly puzzleIndex = signal(0);
   protected readonly activePuzzle = signal<ChessPuzzleDef>(CHESS_PUZZLES[0]);
@@ -69,6 +72,7 @@ export class ChessPuzzle implements OnInit, OnDestroy {
   );
 
   protected readonly resultStats = computed<ResultStat[]>(() => [
+    { label: 'Level', value: String(this.currentLevel()) },
     { label: 'Time', value: this.timerLabel() },
     { label: 'Wrong Tries', value: String(this.wrongAttempts()) },
     { label: 'Theme', value: this.activePuzzle().theme },
@@ -79,6 +83,8 @@ export class ChessPuzzle implements OnInit, OnDestroy {
   );
 
   ngOnInit(): void {
+    const resumeLevel = this.progress.getResumeLevel('chess-puzzle');
+    this.currentLevel.set(resumeLevel);
     const params = this.route.snapshot.queryParamMap;
     const requestedDiff = params.get('difficulty') as Difficulty | null;
 
@@ -97,12 +103,21 @@ export class ChessPuzzle implements OnInit, OnDestroy {
 
     if (requestedDiff === 'easy' || requestedDiff === 'medium' || requestedDiff === 'hard') {
       this.difficulty.set(requestedDiff);
+      this.loadPuzzle(this.filteredPuzzles()[0], 0);
+      return;
     }
-    this.loadPuzzle(this.filteredPuzzles()[0], 0);
+
+    this.loadLevelPuzzle(resumeLevel);
   }
 
   ngOnDestroy(): void {
     this.clearTimers();
+  }
+
+  protected onLevelChange(level: number): void {
+    this.isDaily.set(false);
+    this.currentLevel.set(level);
+    this.loadLevelPuzzle(level);
   }
 
   protected changeDifficulty(diff: Difficulty): void {
@@ -119,16 +134,19 @@ export class ChessPuzzle implements OnInit, OnDestroy {
   }
 
   protected nextPuzzle(): void {
-    const list = this.filteredPuzzles();
-    if (this.puzzleIndex() + 1 < list.length) {
-      this.selectPuzzleByIndex(this.puzzleIndex() + 1);
-    } else {
-      // Advance difficulty cycle cleanly
-      const order: Difficulty[] = ['easy', 'medium', 'hard'];
-      const nextDiff = order[(order.indexOf(this.difficulty()) + 1) % order.length];
-      this.difficulty.set(nextDiff);
-      this.loadPuzzle(this.filteredPuzzles()[0], 0);
-    }
+    const nextLevel = this.currentLevel() + 1;
+    this.currentLevel.set(nextLevel);
+    this.progress.setCurrentLevel('chess-puzzle', nextLevel);
+    this.loadLevelPuzzle(nextLevel);
+  }
+
+  private loadLevelPuzzle(level: number): void {
+    const diff = getLevelDifficulty(level);
+    this.difficulty.set(diff);
+    const pool = CHESS_PUZZLES.filter((p) => p.difficulty === diff);
+    const source = pool.length > 0 ? pool : CHESS_PUZZLES;
+    const idx = (level - 1) % source.length;
+    this.loadPuzzle(source[idx], idx);
   }
 
   protected restartPuzzle(): void {
@@ -306,8 +324,10 @@ export class ChessPuzzle implements OnInit, OnDestroy {
     this.progress.recordAttempt({
       gameId: 'chess-puzzle',
       difficulty: this.difficulty(),
+      level: this.isDaily() ? undefined : this.currentLevel(),
       won: true,
       timeSeconds: this.elapsedSeconds(),
+      score: Math.max(100, 500 - this.wrongAttempts() * 75),
       accuracyPercent: accuracy,
       isDaily: this.isDaily(),
     });

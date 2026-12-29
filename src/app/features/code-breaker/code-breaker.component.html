@@ -10,13 +10,18 @@
   (restart)="restartGame()"
 >
   <ng-container toolbar>
-    <app-difficulty-selector
-      [value]="difficulty()"
-      (valueChange)="changeDifficulty($event)"
-      ariaLabel="Code Breaker difficulty"
+    <app-level-bar
+      gameId="code-breaker"
+      [currentLevel]="currentLevel()"
+      (levelChange)="onLevelChange($event)"
     />
 
     <div class="meta-pills">
+      <app-difficulty-selector
+        [value]="difficulty()"
+        (valueChange)="changeDifficulty($event)"
+        ariaLabel="Code Breaker difficulty"
+      />
       <span class="pill">{{ config().ruleSummary }}</span>
       <span class="pill">
         Left: <strong class="mono-num">{{ attemptsRemaining() }}</strong>
@@ -203,13 +208,13 @@
   @if (status() !== 'playing') {
     <app-result-banner
       [tone]="status() === 'won' ? 'success' : 'error'"
-      [title]="status() === 'won' ? 'Code cracked!' : 'Out of attempts'"
+      [title]="status() === 'won' ? 'Level ' + currentLevel() + ' cracked!' : 'Out of attempts'"
       [message]="status() === 'won'
-        ? 'Excellent deduction! You broke the secret combination in ' + attemptsUsed() + ' attempts.'
-        : 'The secret code has been revealed above. Study the clues and try cracking a fresh code.'"
+        ? 'Excellent deduction! You broke the code in ' + attemptsUsed() + ' attempts and unlocked Level ' + (currentLevel() + 1) + '.'
+        : 'The secret code has been revealed above. Retry this level to crack it.'"
       [stats]="resultStats()"
-      primaryLabel="Play Again"
-      (primaryAction)="restartGame()"
+      [primaryLabel]="status() === 'won' ? 'Next Level (Lv. ' + (currentLevel() + 1) + ')' : 'Retry Level'"
+      (primaryAction)="status() === 'won' ? goToNextLevel() : restartGame()"
     />
   }
 </app-game-shell>

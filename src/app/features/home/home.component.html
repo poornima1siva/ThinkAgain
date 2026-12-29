@@ -4,8 +4,8 @@
       <h1>Think<span class="accent-text">Again</span><span class="accent-dot">.</span></h1>
       <p class="tagline">Think independently. Challenge your mind.</p>
       <p class="purpose">
-        Your personal cognitive arcade — five tactile, distraction-free puzzles built to sharpen
-        logic, working memory, focus, and strategic thinking. No accounts. No AI shortcuts.
+        Your personal cognitive arcade — 12 tactile, distraction-free puzzles with unlimited
+        progressive levels to sharpen logic, words, math, memory, and spatial reasoning.
       </p>
 
       <div class="hero-actions">
@@ -17,15 +17,14 @@
           <span>Play Daily Challenge</span>
           <app-icon name="arrow-right" [size]="16" />
         </a>
-        <a href="#games" class="btn btn-secondary">Explore All 5 Games</a>
+        <a href="#games" class="btn btn-secondary">Explore All 12 Games</a>
       </div>
 
       <div class="hero-pillars" aria-label="Core disciplines">
-        <span class="pillar">Logic</span>
-        <span class="pillar">Memory</span>
-        <span class="pillar">Strategy</span>
-        <span class="pillar">Focus</span>
-        <span class="pillar">Deduction</span>
+        <span class="pillar">12 Games</span>
+        <span class="pillar">Unlimited Levels</span>
+        <span class="pillar">Offline-Ready</span>
+        <span class="pillar">No AI Shortcuts</span>
       </div>
     </div>
 
@@ -75,12 +74,12 @@
 <section class="container progress-section" aria-label="Your Progress">
   <div class="progress-panel">
     <div class="metric">
-      <span class="metric-value mono-num">{{ progress.totalWon() }}</span>
-      <span class="metric-label">Challenges Won</span>
+      <span class="metric-value mono-num">{{ progress.totalLevelsCompleted() }}</span>
+      <span class="metric-label">Levels Cleared</span>
     </div>
     <div class="metric">
-      <span class="metric-value mono-num">{{ progress.totalPlayed() }}</span>
-      <span class="metric-label">Total Runs</span>
+      <span class="metric-value mono-num">{{ progress.totalWon() }}</span>
+      <span class="metric-label">Challenges Won</span>
     </div>
     <div class="metric">
       <span class="metric-value mono-num accent">{{ progress.overallAccuracy() }}%</span>
@@ -99,8 +98,7 @@
         @for (game of games; track game.id) {
           <span
             class="pip"
-            [class.lit]="getGamePlayed(game.id) > 0"
-            [attr.data-game]="game.id"
+            [class.lit]="getGamePlayed(game.id) > 0 || getGameCompletedLevels(game.id) > 0"
           ></span>
         }
       </div>
@@ -112,31 +110,36 @@
   <div class="section-head">
     <div>
       <h2>The Arcade</h2>
-      <p class="section-note">Five distinct cognitive challenges — pick your discipline.</p>
+      <p class="section-note">12 games · Unlimited progressive levels from Beginner to Master (101+).</p>
+    </div>
+
+    <div class="filter-bar" role="tablist" aria-label="Filter games by category">
+      @for (cat of categories; track cat.id) {
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="selectedCategory() === cat.id"
+          role="tab"
+          [attr.aria-selected]="selectedCategory() === cat.id"
+          (click)="setCategory(cat.id)"
+        >
+          {{ cat.label }}
+          <span class="count mono-num">{{ categoryCount(cat.id) }}</span>
+        </button>
+      }
     </div>
   </div>
 
   <div class="games-grid">
-    @for (game of games; track game.id; let i = $index) {
-      <article
-        class="game-card"
-        [class.featured]="i < 2"
-        [attr.data-game]="game.id"
-      >
-        <!-- Unique Miniature Arcade Artwork Band -->
+    @for (game of filteredGames(); track game.id) {
+      <article class="game-card" [attr.data-game]="game.id">
         <div class="art-band" aria-hidden="true">
           @switch (game.id) {
             @case ('sudoku') {
               <div class="art-sudoku">
-                <span class="s-cell filled">4</span>
-                <span class="s-cell"></span>
-                <span class="s-cell filled hi">9</span>
-                <span class="s-cell"></span>
-                <span class="s-cell filled">7</span>
-                <span class="s-cell"></span>
-                <span class="s-cell filled">2</span>
-                <span class="s-cell filled hi">6</span>
-                <span class="s-cell"></span>
+                <span class="s-cell filled">4</span><span class="s-cell"></span><span class="s-cell filled hi">9</span>
+                <span class="s-cell"></span><span class="s-cell filled">7</span><span class="s-cell"></span>
+                <span class="s-cell filled">2</span><span class="s-cell filled hi">6</span><span class="s-cell"></span>
               </div>
             }
             @case ('number-memory') {
@@ -167,15 +170,54 @@
             @case ('code-breaker') {
               <div class="art-code">
                 <div class="cb-pegs">
-                  <span class="cb-peg c1">●</span>
-                  <span class="cb-peg c2">▲</span>
-                  <span class="cb-peg c3">■</span>
-                  <span class="cb-peg c4">◆</span>
+                  <span class="cb-peg c1">●</span><span class="cb-peg c2">▲</span><span class="cb-peg c3">■</span><span class="cb-peg c4">◆</span>
                 </div>
                 <div class="cb-clues">
-                  <span class="ok"></span><span class="ok"></span>
-                  <span class="mid"></span><span></span>
+                  <span class="ok"></span><span class="ok"></span><span class="mid"></span><span></span>
                 </div>
+              </div>
+            }
+            @case ('wordle') {
+              <div class="art-wordle mono-num">
+                <span class="w-ok">M</span><span class="w-miss">I</span><span class="w-mid">N</span><span class="w-ok">D</span><span class="w-miss">S</span>
+              </div>
+            }
+            @case ('word-connections') {
+              <div class="art-conn">
+                <span class="cn c-y"></span><span class="cn c-g"></span>
+                <span class="cn c-b"></span><span class="cn c-r"></span>
+              </div>
+            }
+            @case ('word-search') {
+              <div class="art-ws mono-num">
+                <span>W</span><span class="ws-hi">O</span><span class="ws-hi">R</span><span class="ws-hi">D</span>
+                <span>A</span><span>K</span><span>S</span><span>E</span>
+                <span>L</span><span>O</span><span>G</span><span>I</span>
+              </div>
+            }
+            @case ('numberle') {
+              <div class="art-wordle mono-num">
+                <span class="w-ok">1</span><span class="w-mid">2</span><span class="w-ok">+</span><span class="w-miss">8</span><span class="w-ok">=</span>
+              </div>
+            }
+            @case ('waffle') {
+              <div class="art-waffle mono-num">
+                <span class="wf-ok">S</span><span class="wf-mid">T</span><span class="wf-ok">A</span>
+                <span class="wf-mid">R</span><span class="wf-gap"></span><span class="wf-ok">R</span>
+                <span class="wf-ok">T</span><span class="wf-ok">E</span><span class="wf-mid">D</span>
+              </div>
+            }
+            @case ('nonogram') {
+              <div class="art-nono">
+                <span class="on"></span><span class="on"></span><span></span><span class="on"></span>
+                <span></span><span class="on"></span><span class="on"></span><span></span>
+                <span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span>
+              </div>
+            }
+            @case ('rush-hour') {
+              <div class="art-rush">
+                <span class="car blocker"></span>
+                <span class="car target">→</span>
               </div>
             }
           }
@@ -194,21 +236,20 @@
 
           <div class="card-footer">
             <div class="card-meta">
-              <span>{{ game.estimatedTime }}</span>
+              <span class="lvl-pill mono-num">Lv. {{ getGameResumeLevel(game.id) }}</span>
+              <span class="tier-text" [style.color]="getGameMilestone(game.id).colorVar">
+                {{ getGameMilestone(game.id).label }}
+              </span>
               <span class="dot" aria-hidden="true">·</span>
-              @if (getGamePlayed(game.id) > 0) {
-                <span class="mono-num stat-highlight">{{ getGameWon(game.id) }}/{{ getGamePlayed(game.id) }} won</span>
-                @if (getGameBestTime(game.id); as bestTime) {
-                  <span class="dot" aria-hidden="true">·</span>
-                  <span class="mono-num">Best {{ bestTime }}</span>
-                }
+              @if (getGameCompletedLevels(game.id) > 0) {
+                <span class="mono-num stat-highlight">{{ getGameCompletedLevels(game.id) }} cleared</span>
               } @else {
-                <span>Easy · Medium · Hard</span>
+                <span>{{ game.estimatedTime }}</span>
               }
             </div>
 
             <a [routerLink]="game.route" class="btn play-btn">
-              <span>Play Now</span>
+              <span>{{ getGameResumeLevel(game.id) > 1 ? 'Resume Lv. ' + getGameResumeLevel(game.id) : 'Play Level 1' }}</span>
               <app-icon name="arrow-right" [size]="15" />
             </a>
           </div>
@@ -227,7 +268,12 @@
       @for (entry of recentEntries(); track entry.id) {
         <a [routerLink]="entry.gameRoute" class="activity-row">
           <span class="activity-dot" [class.won]="entry.won"></span>
-          <span class="activity-game">{{ entry.gameTitle }}</span>
+          <span class="activity-game">
+            {{ entry.gameTitle }}
+            @if (entry.level) {
+              <span class="entry-lvl mono-num">Lv. {{ entry.level }}</span>
+            }
+          </span>
           <span class="activity-diff">{{ entry.difficulty }}</span>
           <span class="activity-status" [class.won]="entry.won">
             {{ entry.won ? 'Solved' : 'Attempted' }}

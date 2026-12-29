@@ -21,8 +21,16 @@ import { Icon } from '../icon/icon.component';
           <span class="brand-name">Think<span class="brand-accent">Again</span></span>
         </a>
 
-        <nav class="quick-nav" aria-label="Games navigation">
-          @for (game of games; track game.id) {
+        <nav class="quick-nav" aria-label="Primary navigation">
+          <a
+            routerLink="/"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="nav-link"
+          >
+            All 12 Games
+          </a>
+          @for (game of featuredNav; track game.id) {
             <a
               [routerLink]="game.route"
               routerLinkActive="active"
@@ -183,7 +191,9 @@ import { Icon } from '../icon/icon.component';
 })
 export class Navbar {
   protected readonly progress = inject(ProgressService);
-  protected readonly games = GAMES_CATALOG;
+  protected readonly featuredNav = GAMES_CATALOG.filter((g) =>
+    ['sudoku', 'wordle', 'chess-puzzle', 'rush-hour'].includes(g.id)
+  );
 
   protected navLabel(shortTitle: string): string {
     if (shortTitle === 'Number Memory') return 'Memory';

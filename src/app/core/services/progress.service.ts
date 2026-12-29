@@ -3,26 +3,45 @@ import { Difficulty, GameAttemptResult, GameId } from '../models/game.model';
 import {
   ActivityEntry,
   DifficultyStats,
+  GameLevelProgress,
   GameProgress,
+  LevelStats,
   ProgressSnapshot,
 } from '../models/progress.model';
+import { sanitizeLevel } from '../utils/level-progression';
 import { getLocalDateKey } from '../utils/seeded-rng';
 import { StorageService } from './storage.service';
 
 const STORAGE_KEY = 'thinkagain.progress.v1';
-const CURRENT_VERSION = 1;
-const MAX_RECENT_ACTIVITY = 12;
+const CURRENT_VERSION = 2;
+const MAX_RECENT_ACTIVITY = 16;
 
-const ALL_GAME_IDS: readonly GameId[] = [
+export const ALL_GAME_IDS: readonly GameId[] = [
   'sudoku',
   'number-memory',
   'chess-puzzle',
   'spot-difference',
   'code-breaker',
+  'wordle',
+  'word-connections',
+  'word-search',
+  'numberle',
+  'waffle',
+  'nonogram',
+  'rush-hour',
 ];
 
 function createEmptyDifficultyStats(): DifficultyStats {
   return { played: 0, won: 0, bestTimeSeconds: null };
+}
+
+function createEmptyLevelProgress(): GameLevelProgress {
+  return {
+    currentLevel: 1,
+    highestUnlocked: 1,
+    completedLevels: [],
+    levelRecords: {},
+  };
 }
 
 function createEmptyGameProgress(): GameProgress {
@@ -40,25 +59,85 @@ function createEmptyGameProgress(): GameProgress {
       medium: createEmptyDifficultyStats(),
       hard: createEmptyDifficultyStats(),
     },
+    levels: createEmptyLevelProgress(),
   };
 }
 
 function createInitialSnapshot(): ProgressSnapshot {
+  const games = {} as Record<GameId, GameProgress>;
+  for (const id of ALL_GAME_IDS) {
+    games[id] = createEmptyGameProgress();
+  }
   return {
     version: CURRENT_VERSION,
-    games: {
-      sudoku: createEmptyGameProgress(),
-      'number-memory': createEmptyGameProgress(),
-      'chess-puzzle': createEmptyGameProgress(),
-      'spot-difference': createEmptyGameProgress(),
-      'code-breaker': createEmptyGameProgress(),
-    },
+    games,
     daily: {
       completedDates: [],
       currentStreak: 0,
       bestStreak: 0,
     },
     recentActivity: [],
+  };
+}
+
+function sanitizeFiniteNumber(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function sanitizeNullableNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function sanitizeDifficultyStats(raw: Partial<DifficultyStats> | undefined): DifficultyStats {
+  return {
+    played: sanitizeFiniteNumber(raw?.played, 0),
+    won: sanitizeFiniteNumber(raw?.won, 0),
+    bestTimeSeconds: sanitizeNullableNumber(raw?.bestTimeSeconds),
+  };
+}
+
+function sanitizeLevelProgress(raw: Partial<GameLevelProgress> | undefined): GameLevelProgress {
+  if (!raw || typeof raw !== 'object') {
+    return createEmptyLevelProgress();
+  }
+
+  const completedSet = new Set<number>();
+  if (Array.isArray(raw.completedLevels)) {
+    for (const item of raw.completedLevels) {
+      if (typeof item === 'number' && Number.isInteger(item) && item >= 1) {
+        completedSet.add(item);
+      }
+    }
+  }
+
+  const levelRecords: Record<number, LevelStats> = {};
+  if (raw.levelRecords && typeof raw.levelRecords === 'object') {
+    for (const [key, val] of Object.entries(raw.levelRecords)) {
+      const lvl = Number(key);
+      if (!Number.isInteger(lvl) || lvl < 1 || !val || typeof val !== 'object') continue;
+      const stats = val as Partial<LevelStats>;
+      const completed = Boolean(stats.completed);
+      if (completed) completedSet.add(lvl);
+      levelRecords[lvl] = {
+        completed,
+        attempts: sanitizeFiniteNumber(stats.attempts, 0),
+        bestScore: sanitizeNullableNumber(stats.bestScore),
+        bestTimeSeconds: sanitizeNullableNumber(stats.bestTimeSeconds),
+      };
+    }
+  }
+
+  const completedLevels = Array.from(completedSet).sort((a, b) => a - b);
+  const maxCompleted = completedLevels.length > 0 ? completedLevels[completedLevels.length - 1] : 0;
+  const highestUnlocked = Math.max(1, sanitizeLevel(raw.highestUnlocked, 1), maxCompleted + 1);
+  const requestedCurrent = sanitizeLevel(raw.currentLevel, highestUnlocked);
+  const currentLevel = Math.min(highestUnlocked, Math.max(1, requestedCurrent));
+
+  return {
+    currentLevel,
+    highestUnlocked,
+    completedLevels,
+    levelRecords,
   };
 }
 
@@ -77,6 +156,10 @@ export class ProgressService {
     ALL_GAME_IDS.reduce((sum, id) => sum + this.state().games[id].won, 0)
   );
 
+  readonly totalLevelsCompleted = computed(() =>
+    ALL_GAME_IDS.reduce((sum, id) => sum + this.state().games[id].levels.completedLevels.length, 0)
+  );
+
   readonly overallAccuracy = computed(() => {
     const played = this.totalPlayed();
     if (played === 0) {
@@ -86,7 +169,12 @@ export class ProgressService {
   });
 
   readonly gamesExplored = computed(
-    () => ALL_GAME_IDS.filter((id) => this.state().games[id].played > 0).length
+    () =>
+      ALL_GAME_IDS.filter(
+        (id) =>
+          this.state().games[id].played > 0 ||
+          this.state().games[id].levels.completedLevels.length > 0
+      ).length
   );
 
   readonly dailyStreak = computed(() => {
@@ -101,6 +189,38 @@ export class ProgressService {
 
   getGameProgress(id: GameId): GameProgress {
     return this.state().games[id];
+  }
+
+  getLevelProgress(id: GameId): GameLevelProgress {
+    return this.state().games[id].levels;
+  }
+
+  getResumeLevel(id: GameId): number {
+    const levels = this.state().games[id].levels;
+    return Math.max(1, levels.highestUnlocked);
+  }
+
+  setCurrentLevel(id: GameId, level: number): void {
+    const current = this.state();
+    const game = current.games[id];
+    const safeTarget = Math.min(game.levels.highestUnlocked, Math.max(1, sanitizeLevel(level)));
+    if (safeTarget === game.levels.currentLevel) return;
+
+    const nextSnapshot: ProgressSnapshot = {
+      ...current,
+      games: {
+        ...current.games,
+        [id]: {
+          ...game,
+          levels: {
+            ...game.levels,
+            currentLevel: safeTarget,
+          },
+        },
+      },
+    };
+    this.state.set(nextSnapshot);
+    this.storage.setItem(STORAGE_KEY, nextSnapshot);
   }
 
   getGameAverageAccuracy(id: GameId): number | null {
@@ -133,7 +253,9 @@ export class ProgressService {
           : diffStats.bestTimeSeconds,
     };
 
+    const updatedLevels = this.updateLevelProgress(game.levels, result);
     const nextStreak = result.won ? game.currentStreak + 1 : 0;
+
     const updatedGame: GameProgress = {
       played: game.played + 1,
       won: game.won + (result.won ? 1 : 0),
@@ -158,6 +280,7 @@ export class ProgressService {
         ...game.byDifficulty,
         [result.difficulty]: updatedDiffStats,
       },
+      levels: updatedLevels,
     };
 
     let updatedDaily = current.daily;
@@ -178,6 +301,7 @@ export class ProgressService {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       gameId: result.gameId,
       difficulty: result.difficulty,
+      level: result.level !== undefined ? sanitizeLevel(result.level) : undefined,
       won: result.won,
       timeSeconds: result.timeSeconds,
       score: result.score,
@@ -206,43 +330,139 @@ export class ProgressService {
     this.storage.setItem(STORAGE_KEY, empty);
   }
 
+  private updateLevelProgress(
+    existing: GameLevelProgress,
+    result: GameAttemptResult
+  ): GameLevelProgress {
+    if (result.level === undefined) {
+      return existing;
+    }
+
+    const lvl = sanitizeLevel(result.level);
+    const prevRecord: LevelStats = existing.levelRecords[lvl] ?? {
+      completed: false,
+      attempts: 0,
+      bestScore: null,
+      bestTimeSeconds: null,
+    };
+
+    const nextRecord: LevelStats = {
+      completed: prevRecord.completed || result.won,
+      attempts: prevRecord.attempts + 1,
+      bestScore:
+        result.score !== undefined &&
+        (prevRecord.bestScore === null || result.score > prevRecord.bestScore)
+          ? result.score
+          : prevRecord.bestScore,
+      bestTimeSeconds:
+        result.won &&
+        (prevRecord.bestTimeSeconds === null || result.timeSeconds < prevRecord.bestTimeSeconds)
+          ? result.timeSeconds
+          : prevRecord.bestTimeSeconds,
+    };
+
+    const completedSet = new Set(existing.completedLevels);
+    if (result.won) {
+      completedSet.add(lvl);
+    }
+    const completedLevels = Array.from(completedSet).sort((a, b) => a - b);
+
+    // Monotonic unlock: replaying an older level never lowers highestUnlocked or resets to 1
+    const highestUnlocked = result.won
+      ? Math.max(existing.highestUnlocked, lvl + 1)
+      : existing.highestUnlocked;
+
+    const currentLevel = result.won
+      ? Math.max(existing.currentLevel, lvl + 1)
+      : Math.min(highestUnlocked, Math.max(existing.currentLevel, lvl));
+
+    return {
+      currentLevel,
+      highestUnlocked,
+      completedLevels,
+      levelRecords: {
+        ...existing.levelRecords,
+        [lvl]: nextRecord,
+      },
+    };
+  }
+
   private loadSnapshot(): ProgressSnapshot {
     const saved = this.storage.getItem<Partial<ProgressSnapshot>>(STORAGE_KEY);
-    if (!saved || saved.version !== CURRENT_VERSION || !saved.games) {
+    if (
+      !saved ||
+      typeof saved !== 'object' ||
+      (saved.version !== 1 && saved.version !== CURRENT_VERSION) ||
+      !saved.games ||
+      typeof saved.games !== 'object'
+    ) {
       return createInitialSnapshot();
     }
 
     const fallback = createInitialSnapshot();
     for (const id of ALL_GAME_IDS) {
       const g = saved.games[id];
-      if (g) {
-        fallback.games[id] = {
-          ...createEmptyGameProgress(),
-          ...g,
-          byDifficulty: {
-            easy: { ...createEmptyDifficultyStats(), ...(g.byDifficulty?.easy ?? {}) },
-            medium: { ...createEmptyDifficultyStats(), ...(g.byDifficulty?.medium ?? {}) },
-            hard: { ...createEmptyDifficultyStats(), ...(g.byDifficulty?.hard ?? {}) },
-          },
-        };
-      }
+      if (!g || typeof g !== 'object') continue;
+
+      const levels =
+        saved.version === 1
+          ? this.migrateV1Levels(g)
+          : sanitizeLevelProgress(g.levels);
+
+      fallback.games[id] = {
+        played: sanitizeFiniteNumber(g.played, 0),
+        won: sanitizeFiniteNumber(g.won, 0),
+        bestTimeSeconds: sanitizeNullableNumber(g.bestTimeSeconds),
+        bestScore: sanitizeNullableNumber(g.bestScore),
+        currentStreak: sanitizeFiniteNumber(g.currentStreak, 0),
+        bestStreak: sanitizeFiniteNumber(g.bestStreak, 0),
+        totalAccuracySum: sanitizeFiniteNumber(g.totalAccuracySum, 0),
+        accuracyCount: sanitizeFiniteNumber(g.accuracyCount, 0),
+        byDifficulty: {
+          easy: sanitizeDifficultyStats(g.byDifficulty?.easy),
+          medium: sanitizeDifficultyStats(g.byDifficulty?.medium),
+          hard: sanitizeDifficultyStats(g.byDifficulty?.hard),
+        },
+        levels,
+      };
     }
 
-    if (saved.daily) {
+    if (saved.daily && typeof saved.daily === 'object') {
       fallback.daily = {
         completedDates: Array.isArray(saved.daily.completedDates)
-          ? saved.daily.completedDates
+          ? saved.daily.completedDates.filter((d): d is string => typeof d === 'string')
           : [],
-        currentStreak: typeof saved.daily.currentStreak === 'number' ? saved.daily.currentStreak : 0,
-        bestStreak: typeof saved.daily.bestStreak === 'number' ? saved.daily.bestStreak : 0,
+        currentStreak: sanitizeFiniteNumber(saved.daily.currentStreak, 0),
+        bestStreak: sanitizeFiniteNumber(saved.daily.bestStreak, 0),
       };
     }
 
     if (Array.isArray(saved.recentActivity)) {
-      fallback.recentActivity = saved.recentActivity.slice(0, MAX_RECENT_ACTIVITY);
+      fallback.recentActivity = saved.recentActivity
+        .filter((e): e is ActivityEntry => Boolean(e && typeof e === 'object' && e.gameId))
+        .slice(0, MAX_RECENT_ACTIVITY);
+    }
+
+    if (saved.version === 1) {
+      // Persist non-destructive upgrade immediately so existing v1 progress is preserved safely
+      this.storage.setItem(STORAGE_KEY, fallback);
     }
 
     return fallback;
+  }
+
+  private migrateV1Levels(raw: Partial<GameProgress>): GameLevelProgress {
+    const won = sanitizeFiniteNumber(raw.won, 0);
+    if (won <= 0) {
+      return createEmptyLevelProgress();
+    }
+    const unlocked = won + 1;
+    return {
+      currentLevel: unlocked,
+      highestUnlocked: unlocked,
+      completedLevels: Array.from({ length: won }, (_, i) => i + 1),
+      levelRecords: {},
+    };
   }
 
   private computeActiveDailyStreak(completedDates: string[]): number {

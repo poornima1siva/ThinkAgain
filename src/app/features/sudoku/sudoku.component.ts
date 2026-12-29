@@ -15,17 +15,19 @@ import { formatDuration } from '../../core/utils/seeded-rng';
 import { DifficultySelector } from '../../shared/components/difficulty-selector/difficulty-selector.component';
 import { GameShell } from '../../shared/components/game-shell/game-shell.component';
 import { Icon } from '../../shared/components/icon/icon.component';
+import { LevelBar } from '../../shared/components/level-bar/level-bar.component';
 import {
   ResultBanner,
   ResultStat,
 } from '../../shared/components/result-banner/result-banner.component';
+import { getLevelDifficulty, getLevelSeed } from '../../core/utils/level-progression';
 import { cloneGrid, generateSudokuPuzzle } from './sudoku-generator';
 import { SudokuCell, SudokuGrid, SudokuPuzzle } from './sudoku.model';
 
 @Component({
   selector: 'app-sudoku',
   standalone: true,
-  imports: [GameShell, DifficultySelector, ResultBanner, Icon],
+  imports: [GameShell, DifficultySelector, LevelBar, ResultBanner, Icon],
   templateUrl: './sudoku.component.html',
   styleUrl: './sudoku.component.scss',
 })
@@ -38,6 +40,7 @@ export class Sudoku implements OnInit, OnDestroy {
   private activePuzzle: SudokuPuzzle | null = null;
 
   protected readonly difficulty = signal<Difficulty>('easy');
+  protected readonly currentLevel = signal(1);
   protected readonly isDaily = signal(false);
   protected readonly board = signal<SudokuCell[][]>([]);
   protected readonly selected = signal<{ row: number; col: number } | null>(null);
@@ -79,12 +82,15 @@ export class Sudoku implements OnInit, OnDestroy {
   });
 
   protected readonly resultStats = computed<ResultStat[]>(() => [
+    { label: 'Level', value: String(this.currentLevel()) },
     { label: 'Time', value: this.timerLabel() },
     { label: 'Mistakes', value: String(this.mistakes()) },
     { label: 'Difficulty', value: this.capitalize(this.difficulty()) },
   ]);
 
   ngOnInit(): void {
+    const resumeLevel = this.progress.getResumeLevel('sudoku');
+    this.currentLevel.set(resumeLevel);
     const params = this.route.snapshot.queryParamMap;
     const requestedDiff = params.get('difficulty') as Difficulty | null;
     const dailyFlag = params.get('daily') === '1';
@@ -99,10 +105,12 @@ export class Sudoku implements OnInit, OnDestroy {
       }
     }
 
-    if (requestedDiff === 'easy' || requestedDiff === 'medium' || requestedDiff === 'hard') {
-      this.difficulty.set(requestedDiff);
-    }
-    this.loadPuzzle(this.difficulty());
+    const diff =
+      requestedDiff === 'easy' || requestedDiff === 'medium' || requestedDiff === 'hard'
+        ? requestedDiff
+        : getLevelDifficulty(resumeLevel);
+    this.difficulty.set(diff);
+    this.loadPuzzle(diff, getLevelSeed('sudoku', resumeLevel));
   }
 
   ngOnDestroy(): void {
@@ -136,6 +144,19 @@ export class Sudoku implements OnInit, OnDestroy {
 
     event.preventDefault();
     this.selected.set({ row, col });
+  }
+
+  protected onLevelChange(level: number): void {
+    this.isDaily.set(false);
+    this.currentLevel.set(level);
+    const diff = getLevelDifficulty(level);
+    this.difficulty.set(diff);
+    this.loadPuzzle(diff, getLevelSeed('sudoku', level));
+  }
+
+  protected goToNextLevel(): void {
+    const next = this.currentLevel() + 1;
+    this.onLevelChange(next);
   }
 
   protected changeDifficulty(diff: Difficulty): void {
@@ -274,8 +295,10 @@ export class Sudoku implements OnInit, OnDestroy {
     this.progress.recordAttempt({
       gameId: 'sudoku',
       difficulty: this.difficulty(),
+      level: this.isDaily() ? undefined : this.currentLevel(),
       won: true,
       timeSeconds: this.elapsedSeconds(),
+      score: Math.max(100, 1000 - this.mistakes() * 50 - this.elapsedSeconds()),
       accuracyPercent: accuracy,
       isDaily: this.isDaily(),
     });

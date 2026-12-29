@@ -7,10 +7,12 @@ import { formatDuration } from '../../core/utils/seeded-rng';
 import { DifficultySelector } from '../../shared/components/difficulty-selector/difficulty-selector.component';
 import { GameShell } from '../../shared/components/game-shell/game-shell.component';
 import { Icon } from '../../shared/components/icon/icon.component';
+import { LevelBar } from '../../shared/components/level-bar/level-bar.component';
 import {
   ResultBanner,
   ResultStat,
 } from '../../shared/components/result-banner/result-banner.component';
+import { getLevelDifficulty, getLevelSeed } from '../../core/utils/level-progression';
 import { evaluateGuess, generateSecretCode } from './code-breaker.logic';
 import {
   CODE_BREAKER_CONFIG,
@@ -25,7 +27,7 @@ type BreakerStatus = 'playing' | 'won' | 'lost';
 @Component({
   selector: 'app-code-breaker',
   standalone: true,
-  imports: [GameShell, DifficultySelector, ResultBanner, Icon],
+  imports: [GameShell, DifficultySelector, LevelBar, ResultBanner, Icon],
   templateUrl: './code-breaker.component.html',
   styleUrl: './code-breaker.component.scss',
 })
@@ -39,6 +41,7 @@ export class CodeBreaker implements OnInit, OnDestroy {
 
   protected readonly colors = CODE_COLORS;
   protected readonly difficulty = signal<Difficulty>('easy');
+  protected readonly currentLevel = signal(1);
   protected readonly isDaily = signal(false);
   protected readonly status = signal<BreakerStatus>('playing');
   protected readonly history = signal<GuessRecord[]>([]);
@@ -69,12 +72,15 @@ export class CodeBreaker implements OnInit, OnDestroy {
   protected readonly slotIndices = [0, 1, 2, 3] as const;
 
   protected readonly resultStats = computed<ResultStat[]>(() => [
+    { label: 'Level', value: String(this.currentLevel()) },
     { label: 'Attempts', value: `${this.attemptsUsed()} / ${this.config().maxAttempts}` },
     { label: 'Time', value: this.timerLabel() },
     { label: 'Mode', value: this.config().allowDuplicates ? 'Duplicates' : 'Unique' },
   ]);
 
   ngOnInit(): void {
+    const resumeLevel = this.progress.getResumeLevel('code-breaker');
+    this.currentLevel.set(resumeLevel);
     const params = this.route.snapshot.queryParamMap;
     const requestedDiff = params.get('difficulty') as Difficulty | null;
 
@@ -88,14 +94,28 @@ export class CodeBreaker implements OnInit, OnDestroy {
       }
     }
 
-    if (requestedDiff === 'easy' || requestedDiff === 'medium' || requestedDiff === 'hard') {
-      this.difficulty.set(requestedDiff);
-    }
-    this.startNewGame(this.difficulty());
+    const diff =
+      requestedDiff === 'easy' || requestedDiff === 'medium' || requestedDiff === 'hard'
+        ? requestedDiff
+        : getLevelDifficulty(resumeLevel);
+    this.difficulty.set(diff);
+    this.startNewGame(diff, getLevelSeed('code-breaker', resumeLevel));
   }
 
   ngOnDestroy(): void {
     this.stopTimer();
+  }
+
+  protected onLevelChange(level: number): void {
+    this.isDaily.set(false);
+    this.currentLevel.set(level);
+    const diff = getLevelDifficulty(level);
+    this.difficulty.set(diff);
+    this.startNewGame(diff, getLevelSeed('code-breaker', level));
+  }
+
+  protected goToNextLevel(): void {
+    this.onLevelChange(this.currentLevel() + 1);
   }
 
   protected changeDifficulty(diff: Difficulty): void {
@@ -106,7 +126,7 @@ export class CodeBreaker implements OnInit, OnDestroy {
 
   protected restartGame(): void {
     this.isDaily.set(false);
-    this.startNewGame(this.difficulty());
+    this.startNewGame(this.difficulty(), getLevelSeed('code-breaker', this.currentLevel()));
   }
 
   protected colorById(id: CodeColorId): CodeColor {
@@ -214,9 +234,10 @@ export class CodeBreaker implements OnInit, OnDestroy {
     this.progress.recordAttempt({
       gameId: 'code-breaker',
       difficulty: this.difficulty(),
+      level: this.isDaily() ? undefined : this.currentLevel(),
       won: outcome === 'won',
       timeSeconds: this.elapsedSeconds(),
-      score: outcome === 'won' ? this.config().maxAttempts - this.attemptsUsed() + 1 : 0,
+      score: outcome === 'won' ? (this.config().maxAttempts - this.attemptsUsed() + 1) * 100 : 0,
       accuracyPercent: accuracy,
       isDaily: this.isDaily(),
     });

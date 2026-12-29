@@ -9,15 +9,20 @@
   (restart)="resetRun()"
 >
   <ng-container toolbar>
-    <app-difficulty-selector
-      [value]="difficulty()"
+    <app-level-bar
+      gameId="number-memory"
+      [currentLevel]="currentLevel()"
       [disabled]="phase() === 'memorize' || phase() === 'recall'"
-      (valueChange)="changeDifficulty($event)"
-      ariaLabel="Number memory difficulty"
+      (levelChange)="onLevelChange($event)"
     />
 
     <div class="meta-pills">
-      <span class="pill">Round <strong class="mono-num">{{ round() }}</strong></span>
+      <app-difficulty-selector
+        [value]="difficulty()"
+        [disabled]="phase() === 'memorize' || phase() === 'recall'"
+        (valueChange)="changeDifficulty($event)"
+        ariaLabel="Number memory difficulty"
+      />
       <span class="pill">Digits <strong class="mono-num">{{ digitLength() }}</strong></span>
       <span class="pill">Accuracy <strong class="mono-num">{{ sessionAccuracy() }}%</strong></span>
       <span class="pill">Streak <strong class="mono-num">{{ streak() }}</strong></span>
@@ -117,12 +122,12 @@
 
             <app-result-banner
               [tone]="evalRes.isExact ? 'success' : 'error'"
-              [title]="evalRes.isExact ? 'Exact match!' : 'Not quite right'"
+              [title]="evalRes.isExact ? 'Level ' + currentLevel() + ' cleared!' : 'Not quite right'"
               [message]="evalRes.isExact
-                ? 'Sharp recall! Next round increases the length to ' + (digitLength() + 1) + ' digits.'
-                : 'Take a breath and try again from round 1 to sharpen your short-term memory.'"
+                ? 'Sharp recall! Next level is unlocked and ready.'
+                : 'Try this level again to unlock the next challenge.'"
               [stats]="resultStats()"
-              [primaryLabel]="evalRes.isExact ? 'Next Round (' + (digitLength() + 1) + ' digits)' : 'Try Again'"
+              [primaryLabel]="evalRes.isExact ? 'Next Level (Lv. ' + (currentLevel() + 1) + ')' : 'Retry Level'"
               secondaryLabel="Reset Session"
               (primaryAction)="nextRound()"
               (secondaryAction)="resetRun()"

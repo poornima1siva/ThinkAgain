@@ -19,7 +19,7 @@ export const routes: Routes = [
   },
   {
     path: 'games/number-memory',
-    title: '5-Digit Number Memory — ThinkAgain',
+    title: 'Number Memory — ThinkAgain',
     component: NumberMemory,
   },
   {
@@ -36,6 +36,46 @@ export const routes: Routes = [
     path: 'games/code-breaker',
     title: 'Code Breaker — ThinkAgain',
     component: CodeBreaker,
+  },
+  {
+    path: 'games/wordle',
+    title: 'Wordle — ThinkAgain',
+    loadComponent: () => import('./features/wordle/wordle.component').then((m) => m.Wordle),
+  },
+  {
+    path: 'games/word-connections',
+    title: 'Word Connections — ThinkAgain',
+    loadComponent: () =>
+      import('./features/word-connections/word-connections.component').then(
+        (m) => m.WordConnections
+      ),
+  },
+  {
+    path: 'games/word-search',
+    title: 'Word Search Challenge — ThinkAgain',
+    loadComponent: () =>
+      import('./features/word-search/word-search.component').then((m) => m.WordSearch),
+  },
+  {
+    path: 'games/numberle',
+    title: 'Numberle — ThinkAgain',
+    loadComponent: () => import('./features/numberle/numberle.component').then((m) => m.Numberle),
+  },
+  {
+    path: 'games/waffle',
+    title: 'Waffle — ThinkAgain',
+    loadComponent: () => import('./features/waffle/waffle.component').then((m) => m.Waffle),
+  },
+  {
+    path: 'games/nonogram',
+    title: 'Nonogram — ThinkAgain',
+    loadComponent: () => import('./features/nonogram/nonogram.component').then((m) => m.Nonogram),
+  },
+  {
+    path: 'games/rush-hour',
+    title: 'Rush Hour — ThinkAgain',
+    loadComponent: () =>
+      import('./features/rush-hour/rush-hour.component').then((m) => m.RushHour),
   },
   {
     path: '**',

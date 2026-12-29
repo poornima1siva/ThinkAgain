@@ -10,13 +10,18 @@
   (restart)="restartScene()"
 >
   <ng-container toolbar>
-    <app-difficulty-selector
-      [value]="difficulty()"
-      (valueChange)="changeDifficulty($event)"
-      ariaLabel="Spot the Difference scene difficulty"
+    <app-level-bar
+      gameId="spot-difference"
+      [currentLevel]="currentLevel()"
+      (levelChange)="onLevelChange($event)"
     />
 
     <div class="status-pills">
+      <app-difficulty-selector
+        [value]="difficulty()"
+        (valueChange)="changeDifficulty($event)"
+        ariaLabel="Spot the Difference scene difficulty"
+      />
       <span class="pill found">
         Found: <strong class="mono-num">{{ foundCount() }} / {{ totalCount() }}</strong>
       </span>

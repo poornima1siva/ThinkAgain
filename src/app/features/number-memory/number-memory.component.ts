@@ -16,10 +16,12 @@ import { ProgressService } from '../../core/services/progress.service';
 import { DifficultySelector } from '../../shared/components/difficulty-selector/difficulty-selector.component';
 import { GameShell } from '../../shared/components/game-shell/game-shell.component';
 import { Icon } from '../../shared/components/icon/icon.component';
+import { LevelBar } from '../../shared/components/level-bar/level-bar.component';
 import {
   ResultBanner,
   ResultStat,
 } from '../../shared/components/result-banner/result-banner.component';
+import { getLevelDifficulty, getLevelSeed } from '../../core/utils/level-progression';
 import {
   evaluateMemoryAnswer,
   generateNumberSequence,
@@ -30,7 +32,7 @@ import { MEMORY_CONFIG, MemoryEvaluation, MemoryPhase } from './number-memory.mo
 @Component({
   selector: 'app-number-memory',
   standalone: true,
-  imports: [FormsModule, GameShell, DifficultySelector, ResultBanner, Icon],
+  imports: [FormsModule, GameShell, DifficultySelector, LevelBar, ResultBanner, Icon],
   templateUrl: './number-memory.component.html',
   styleUrl: './number-memory.component.scss',
 })
@@ -46,6 +48,7 @@ export class NumberMemory implements OnInit, OnDestroy {
   private dailySeed: string | undefined;
 
   protected readonly difficulty = signal<Difficulty>('easy');
+  protected readonly currentLevel = signal(1);
   protected readonly isDaily = signal(false);
   protected readonly phase = signal<MemoryPhase>('ready');
   protected readonly round = signal(1);
@@ -60,10 +63,16 @@ export class NumberMemory implements OnInit, OnDestroy {
   protected readonly evaluation = signal<MemoryEvaluation | null>(null);
 
   protected readonly config = computed(() => MEMORY_CONFIG[this.difficulty()]);
-  protected readonly digitLength = computed(
-    () => this.config().baseDigits + (this.round() - 1)
-  );
-  protected readonly memorizeSeconds = computed(() => this.config().memorizeSeconds);
+  protected readonly digitLength = computed(() => {
+    const lvl = this.currentLevel();
+    // Smooth progression across milestones: 5 digits (1-10) up to 11+ (Master 101+)
+    const levelBase = Math.min(12, 5 + Math.floor((lvl - 1) / 10));
+    return Math.max(this.config().baseDigits, levelBase) + (this.round() - 1);
+  });
+  protected readonly memorizeSeconds = computed(() => {
+    const lvl = this.currentLevel();
+    return lvl > 50 ? 4.5 : this.config().memorizeSeconds;
+  });
   protected readonly remainingSecondsDisplay = computed(() =>
     Math.ceil(this.remainingMs() / 1000)
   );
@@ -86,14 +95,16 @@ export class NumberMemory implements OnInit, OnDestroy {
     const evalRes = this.evaluation();
     if (!evalRes) return [];
     return [
+      { label: 'Level', value: String(this.currentLevel()) },
       { label: 'Recall Time', value: this.formattedRecallTime() },
       { label: 'Digits Right', value: `${evalRes.correctDigits}/${evalRes.totalDigits}` },
       { label: 'Session Accuracy', value: `${this.sessionAccuracy()}%` },
-      { label: 'Current Streak', value: String(this.streak()) },
     ];
   });
 
   ngOnInit(): void {
+    const resumeLevel = this.progress.getResumeLevel('number-memory');
+    this.currentLevel.set(resumeLevel);
     const params = this.route.snapshot.queryParamMap;
     const requestedDiff = params.get('difficulty') as Difficulty | null;
     if (params.get('daily') === '1') {
@@ -107,11 +118,21 @@ export class NumberMemory implements OnInit, OnDestroy {
     }
     if (requestedDiff === 'easy' || requestedDiff === 'medium' || requestedDiff === 'hard') {
       this.difficulty.set(requestedDiff);
+    } else {
+      this.difficulty.set(getLevelDifficulty(resumeLevel));
     }
   }
 
   ngOnDestroy(): void {
     this.clearCountdown();
+  }
+
+  protected onLevelChange(level: number): void {
+    this.isDaily.set(false);
+    this.dailySeed = undefined;
+    this.currentLevel.set(level);
+    this.difficulty.set(getLevelDifficulty(level));
+    this.resetRun();
   }
 
   protected changeDifficulty(diff: Difficulty): void {
@@ -138,7 +159,7 @@ export class NumberMemory implements OnInit, OnDestroy {
     const seed =
       this.isDaily() && this.dailySeed && this.round() === 1
         ? `${this.dailySeed}-r${this.round()}`
-        : undefined;
+        : `${getLevelSeed('number-memory', this.currentLevel())}-r${this.round()}`;
     const nextNumber = generateNumberSequence(this.digitLength(), seed);
     const totalMs = this.memorizeSeconds() * 1000;
 
@@ -175,6 +196,7 @@ export class NumberMemory implements OnInit, OnDestroy {
     const result = evaluateMemoryAnswer(target, answer);
     this.evaluation.set(result);
 
+    const playedLevel = this.currentLevel();
     this.attempts.update((a) => a + 1);
     if (result.isExact) {
       this.exactHits.update((h) => h + 1);
@@ -188,9 +210,10 @@ export class NumberMemory implements OnInit, OnDestroy {
     this.progress.recordAttempt({
       gameId: 'number-memory',
       difficulty: this.difficulty(),
+      level: this.isDaily() ? undefined : playedLevel,
       won: result.isExact,
       timeSeconds: Number((elapsedMs / 1000).toFixed(2)),
-      score: result.isExact ? this.digitLength() : this.digitLength() - 1,
+      score: result.isExact ? this.digitLength() * 100 : result.correctDigits * 25,
       accuracyPercent: result.digitAccuracy,
       isDaily: this.isDaily() && result.isExact,
     });
@@ -198,8 +221,8 @@ export class NumberMemory implements OnInit, OnDestroy {
 
   protected nextRound(): void {
     if (this.evaluation()?.isExact) {
-      this.round.update((r) => r + 1);
-    } else {
+      this.currentLevel.update((l) => l + 1);
+      this.difficulty.set(getLevelDifficulty(this.currentLevel()));
       this.round.set(1);
     }
     this.startRound();

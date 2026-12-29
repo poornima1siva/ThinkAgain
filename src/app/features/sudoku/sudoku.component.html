@@ -10,13 +10,18 @@
   (restart)="resetCurrentPuzzle()"
 >
   <ng-container toolbar>
-    <app-difficulty-selector
-      [value]="difficulty()"
-      (valueChange)="changeDifficulty($event)"
-      ariaLabel="Sudoku difficulty"
+    <app-level-bar
+      gameId="sudoku"
+      [currentLevel]="currentLevel()"
+      (levelChange)="onLevelChange($event)"
     />
 
     <div class="status-group">
+      <app-difficulty-selector
+        [value]="difficulty()"
+        (valueChange)="changeDifficulty($event)"
+        ariaLabel="Sudoku difficulty"
+      />
       <span class="status-pill" [class.has-mistakes]="mistakes() > 0">
         Mistakes: <strong class="mono-num">{{ mistakes() }}</strong>
       </span>
@@ -95,14 +100,14 @@
   @if (completed()) {
     <app-result-banner
       tone="success"
-      title="Puzzle solved!"
+      [title]="'Level ' + currentLevel() + ' solved!'"
       [message]="mistakes() === 0
-        ? 'Flawless run — every cell placed without a single mistake.'
-        : 'Great logic! You solved the grid and verified every row, column, and box.'"
+        ? 'Flawless run — next level unlocked!'
+        : 'Great logic! You solved the grid and unlocked the next level.'"
       [stats]="resultStats()"
-      primaryLabel="New Puzzle"
-      secondaryLabel="Replay Grid"
-      (primaryAction)="startNewPuzzle()"
+      [primaryLabel]="'Next Level (Lv. ' + (currentLevel() + 1) + ')'"
+      secondaryLabel="Replay Level"
+      (primaryAction)="goToNextLevel()"
       (secondaryAction)="resetCurrentPuzzle()"
     />
   }

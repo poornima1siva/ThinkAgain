@@ -6,6 +6,20 @@ export interface DifficultyStats {
   bestTimeSeconds: number | null;
 }
 
+export interface LevelStats {
+  completed: boolean;
+  attempts: number;
+  bestScore: number | null;
+  bestTimeSeconds: number | null;
+}
+
+export interface GameLevelProgress {
+  currentLevel: number;
+  highestUnlocked: number;
+  completedLevels: number[];
+  levelRecords: Record<number, LevelStats>;
+}
+
 export interface GameProgress {
   played: number;
   won: number;
@@ -16,12 +30,14 @@ export interface GameProgress {
   totalAccuracySum: number;
   accuracyCount: number;
   byDifficulty: Record<Difficulty, DifficultyStats>;
+  levels: GameLevelProgress;
 }
 
 export interface ActivityEntry {
   id: string;
   gameId: GameId;
   difficulty: Difficulty;
+  level?: number;
   won: boolean;
   timeSeconds: number;
   score?: number;

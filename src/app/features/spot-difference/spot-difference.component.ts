@@ -7,10 +7,12 @@ import { formatDuration } from '../../core/utils/seeded-rng';
 import { DifficultySelector } from '../../shared/components/difficulty-selector/difficulty-selector.component';
 import { GameShell } from '../../shared/components/game-shell/game-shell.component';
 import { Icon } from '../../shared/components/icon/icon.component';
+import { LevelBar } from '../../shared/components/level-bar/level-bar.component';
 import {
   ResultBanner,
   ResultStat,
 } from '../../shared/components/result-banner/result-banner.component';
+import { getLevelDifficulty } from '../../core/utils/level-progression';
 import { SceneSvg } from './scenes/scene-svg.component';
 import { findMatchingDifference, mapClientPointToViewBox } from './spot-difference.logic';
 import { MissMarker, SpotScene } from './spot-difference.model';
@@ -19,7 +21,7 @@ import { SPOT_SCENES } from './spot-scenes.data';
 @Component({
   selector: 'app-spot-difference',
   standalone: true,
-  imports: [GameShell, DifficultySelector, SceneSvg, ResultBanner, Icon],
+  imports: [GameShell, DifficultySelector, LevelBar, SceneSvg, ResultBanner, Icon],
   templateUrl: './spot-difference.component.html',
   styleUrl: './spot-difference.component.scss',
 })
@@ -32,6 +34,7 @@ export class SpotDifference implements OnInit, OnDestroy {
   private missCounter = 0;
 
   protected readonly difficulty = signal<Difficulty>('easy');
+  protected readonly currentLevel = signal(1);
   protected readonly isDaily = signal(false);
   protected readonly activeScene = signal<SpotScene>(SPOT_SCENES[0]);
   protected readonly foundIds = signal<string[]>([]);
@@ -66,13 +69,15 @@ export class SpotDifference implements OnInit, OnDestroy {
   });
 
   protected readonly resultStats = computed<ResultStat[]>(() => [
+    { label: 'Level', value: String(this.currentLevel()) },
     { label: 'Time', value: this.timerLabel() },
     { label: 'Found', value: `${this.foundCount()}/${this.totalCount()}` },
     { label: 'Accuracy', value: `${this.accuracyPercent()}%` },
-    { label: 'Misses', value: String(this.missCount()) },
   ]);
 
   ngOnInit(): void {
+    const resumeLevel = this.progress.getResumeLevel('spot-difference');
+    this.currentLevel.set(resumeLevel);
     const params = this.route.snapshot.queryParamMap;
     const requestedDiff = params.get('difficulty') as Difficulty | null;
 
@@ -88,12 +93,21 @@ export class SpotDifference implements OnInit, OnDestroy {
 
     if (requestedDiff === 'easy' || requestedDiff === 'medium' || requestedDiff === 'hard') {
       this.difficulty.set(requestedDiff);
+      this.loadSceneForDifficulty(requestedDiff);
+      return;
     }
-    this.loadSceneForDifficulty(this.difficulty());
+
+    this.loadLevelScene(resumeLevel);
   }
 
   ngOnDestroy(): void {
     this.stopTimer();
+  }
+
+  protected onLevelChange(level: number): void {
+    this.isDaily.set(false);
+    this.currentLevel.set(level);
+    this.loadLevelScene(level);
   }
 
   protected changeDifficulty(diff: Difficulty): void {
@@ -107,9 +121,17 @@ export class SpotDifference implements OnInit, OnDestroy {
   }
 
   protected nextScene(): void {
-    const order: Difficulty[] = ['easy', 'medium', 'hard'];
-    const nextDiff = order[(order.indexOf(this.difficulty()) + 1) % order.length];
-    this.changeDifficulty(nextDiff);
+    const nextLevel = this.currentLevel() + 1;
+    this.currentLevel.set(nextLevel);
+    this.progress.setCurrentLevel('spot-difference', nextLevel);
+    this.loadLevelScene(nextLevel);
+  }
+
+  private loadLevelScene(level: number): void {
+    const diff = getLevelDifficulty(level);
+    this.difficulty.set(diff);
+    const scene = SPOT_SCENES[(level - 1) % SPOT_SCENES.length];
+    this.loadScene(scene);
   }
 
   protected handleSceneClick(event: MouseEvent, side: 'left' | 'right'): void {
@@ -146,8 +168,10 @@ export class SpotDifference implements OnInit, OnDestroy {
         this.progress.recordAttempt({
           gameId: 'spot-difference',
           difficulty: this.difficulty(),
+          level: this.isDaily() ? undefined : this.currentLevel(),
           won: true,
           timeSeconds: this.elapsedSeconds(),
+          score: Math.max(100, this.accuracyPercent() * 5),
           accuracyPercent: this.accuracyPercent(),
           isDaily: this.isDaily(),
         });

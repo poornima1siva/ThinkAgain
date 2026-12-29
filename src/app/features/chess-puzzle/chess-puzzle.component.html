@@ -10,6 +10,12 @@
   (restart)="restartPuzzle()"
 >
   <ng-container toolbar>
+    <app-level-bar
+      gameId="chess-puzzle"
+      [currentLevel]="currentLevel()"
+      (levelChange)="onLevelChange($event)"
+    />
+
     <app-difficulty-selector
       [value]="difficulty()"
       (valueChange)="changeDifficulty($event)"
